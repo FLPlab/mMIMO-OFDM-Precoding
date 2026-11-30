@@ -1,0 +1,633 @@
+{
+ "meta": {
+  "git_commit": "92d1733",
+  "created": "2026-11-30 02:02",
+  "n_boot": 2000,
+  "target_snrs_db": [
+   20,
+   30
+  ],
+  "pilots_db": [
+   0,
+   10,
+   20
+  ],
+  "sites": [
+   "stecath",
+   "decarie",
+   "ericsson"
+  ],
+  "unite_bootstrap": "tirage (drop) = moyenne sur les SC, meme tirage pour les 2 methodes",
+  "sources": "experiments.phase19_pilot_refine (a), experiments.phase15_refine_eval + experiments.phase15_diag.get_datasets sans sous-echantillonnage (b)"
+ },
+ "chain_from_pilots": {
+  "stecath": {
+   "pilote0": {
+    "20": {
+     "v0_mean": 20.48329734802246,
+     "v2_mean": 20.454322814941406,
+     "lmmse_wmmse100_mean": 17.118040084838867,
+     "wiener_wmmse100_mean": 19.642274856567383,
+     "meilleure_classique": "Wiener + WMMSE 100 it.",
+     "v0_moins_meilleure_classique": {
+      "mean": 0.8410226702690125,
+      "ci95": [
+       0.7553065747022629,
+       0.9283865615725517
+      ],
+      "significant": true,
+      "n_tirages": 192,
+      "n_boot": 2000
+     },
+     "v0_moins_v2_gain_passe2": {
+      "mean": 0.028973450884222984,
+      "ci95": [
+       0.020715975016355515,
+       0.03876447034999728
+      ],
+      "significant": true,
+      "n_tirages": 192,
+      "n_boot": 2000
+     }
+    },
+    "30": {
+     "v0_mean": 26.3508358001709,
+     "v2_mean": 26.21039390563965,
+     "lmmse_wmmse100_mean": 19.78801155090332,
+     "wiener_wmmse100_mean": 23.697410583496094,
+     "meilleure_classique": "Wiener + WMMSE 100 it.",
+     "v0_moins_meilleure_classique": {
+      "mean": 2.653424024581909,
+      "ci95": [
+       2.4668201923370363,
+       2.838097262382507
+      ],
+      "significant": true,
+      "n_tirages": 192,
+      "n_boot": 2000
+     },
+     "v0_moins_v2_gain_passe2": {
+      "mean": 0.14043937623500824,
+      "ci95": [
+       0.10630265325307846,
+       0.18079771511256693
+      ],
+      "significant": true,
+      "n_tirages": 192,
+      "n_boot": 2000
+     }
+    }
+   },
+   "pilote10": {
+    "20": {
+     "v0_mean": 21.750207901000977,
+     "v2_mean": 21.7003173828125,
+     "lmmse_wmmse100_mean": 20.260290145874023,
+     "wiener_wmmse100_mean": 21.356765747070312,
+     "meilleure_classique": "Wiener + WMMSE 100 it.",
+     "v0_moins_meilleure_classique": {
+      "mean": 0.39344027638435364,
+      "ci95": [
+       0.33326375037431716,
+       0.44893396049737927
+      ],
+      "significant": true,
+      "n_tirages": 192,
+      "n_boot": 2000
+     },
+     "v0_moins_v2_gain_passe2": {
+      "mean": 0.049891337752342224,
+      "ci95": [
+       0.03763606660068035,
+       0.06449455618858337
+      ],
+      "significant": true,
+      "n_tirages": 192,
+      "n_boot": 2000
+     }
+    },
+    "30": {
+     "v0_mean": 30.405893325805664,
+     "v2_mean": 30.115081787109375,
+     "lmmse_wmmse100_mean": 25.71787452697754,
+     "wiener_wmmse100_mean": 28.328176498413086,
+     "meilleure_classique": "Wiener + WMMSE 100 it.",
+     "v0_moins_meilleure_classique": {
+      "mean": 2.0777196884155273,
+      "ci95": [
+       1.8513350784778595,
+       2.2957606971263886
+      ],
+      "significant": true,
+      "n_tirages": 192,
+      "n_boot": 2000
+     },
+     "v0_moins_v2_gain_passe2": {
+      "mean": 0.2908107042312622,
+      "ci95": [
+       0.23232426047325133,
+       0.35800083428621293
+      ],
+      "significant": true,
+      "n_tirages": 192,
+      "n_boot": 2000
+     }
+    }
+   },
+   "pilote20": {
+    "20": {
+     "v0_mean": 22.01454734802246,
+     "v2_mean": 21.95939064025879,
+     "lmmse_wmmse100_mean": 21.662033081054688,
+     "wiener_wmmse100_mean": 21.850692749023438,
+     "meilleure_classique": "Wiener + WMMSE 100 it.",
+     "v0_moins_meilleure_classique": {
+      "mean": 0.1638505458831787,
+      "ci95": [
+       0.10324413329362869,
+       0.221531181037426
+      ],
+      "significant": true,
+      "n_tirages": 192,
+      "n_boot": 2000
+     },
+     "v0_moins_v2_gain_passe2": {
+      "mean": 0.05515343323349953,
+      "ci95": [
+       0.04190197819843888,
+       0.07094653528183698
+      ],
+      "significant": true,
+      "n_tirages": 192,
+      "n_boot": 2000
+     }
+    },
+    "30": {
+     "v0_mean": 31.866662979125977,
+     "v2_mean": 31.491485595703125,
+     "lmmse_wmmse100_mean": 30.029020309448242,
+     "wiener_wmmse100_mean": 30.74347496032715,
+     "meilleure_classique": "Wiener + WMMSE 100 it.",
+     "v0_moins_meilleure_classique": {
+      "mean": 1.1231873035430908,
+      "ci95": [
+       0.8677508041262627,
+       1.365587481856346
+      ],
+      "significant": true,
+      "n_tirages": 192,
+      "n_boot": 2000
+     },
+     "v0_moins_v2_gain_passe2": {
+      "mean": 0.3751767575740814,
+      "ci95": [
+       0.3088075265288353,
+       0.4514020085334778
+      ],
+      "significant": true,
+      "n_tirages": 192,
+      "n_boot": 2000
+     }
+    }
+   }
+  },
+  "decarie": {
+   "pilote0": {
+    "20": {
+     "v0_mean": 21.60328483581543,
+     "v2_mean": 21.569887161254883,
+     "lmmse_wmmse100_mean": 17.80849266052246,
+     "wiener_wmmse100_mean": 20.778554916381836,
+     "meilleure_classique": "Wiener + WMMSE 100 it.",
+     "v0_moins_meilleure_classique": {
+      "mean": 0.8247296214103699,
+      "ci95": [
+       0.7494312167167664,
+       0.9022132009267807
+      ],
+      "significant": true,
+      "n_tirages": 192,
+      "n_boot": 2000
+     },
+     "v0_moins_v2_gain_passe2": {
+      "mean": 0.033397603780031204,
+      "ci95": [
+       0.018437751475721596,
+       0.05373818110674615
+      ],
+      "significant": true,
+      "n_tirages": 192,
+      "n_boot": 2000
+     }
+    },
+    "30": {
+     "v0_mean": 28.73553466796875,
+     "v2_mean": 28.578086853027344,
+     "lmmse_wmmse100_mean": 20.869192123413086,
+     "wiener_wmmse100_mean": 25.77435302734375,
+     "meilleure_classique": "Wiener + WMMSE 100 it.",
+     "v0_moins_meilleure_classique": {
+      "mean": 2.9611823558807373,
+      "ci95": [
+       2.7500137627124785,
+       3.165758228302002
+      ],
+      "significant": true,
+      "n_tirages": 192,
+      "n_boot": 2000
+     },
+     "v0_moins_v2_gain_passe2": {
+      "mean": 0.15744979679584503,
+      "ci95": [
+       0.11958086788654328,
+       0.20011259019374844
+      ],
+      "significant": true,
+      "n_tirages": 192,
+      "n_boot": 2000
+     }
+    }
+   },
+   "pilote10": {
+    "20": {
+     "v0_mean": 22.569419860839844,
+     "v2_mean": 22.52155113220215,
+     "lmmse_wmmse100_mean": 20.94011878967285,
+     "wiener_wmmse100_mean": 22.215469360351562,
+     "meilleure_classique": "Wiener + WMMSE 100 it.",
+     "v0_moins_meilleure_classique": {
+      "mean": 0.35395050048828125,
+      "ci95": [
+       0.25299130007624626,
+       0.43873227611184107
+      ],
+      "significant": true,
+      "n_tirages": 192,
+      "n_boot": 2000
+     },
+     "v0_moins_v2_gain_passe2": {
+      "mean": 0.04786902293562889,
+      "ci95": [
+       0.031170417135581375,
+       0.07051977962255478
+      ],
+      "significant": true,
+      "n_tirages": 192,
+      "n_boot": 2000
+     }
+    },
+    "30": {
+     "v0_mean": 32.25811004638672,
+     "v2_mean": 31.973703384399414,
+     "lmmse_wmmse100_mean": 26.933420181274414,
+     "wiener_wmmse100_mean": 30.011337280273438,
+     "meilleure_classique": "Wiener + WMMSE 100 it.",
+     "v0_moins_meilleure_classique": {
+      "mean": 2.2467739582061768,
+      "ci95": [
+       1.9884151846170426,
+       2.48073970079422
+      ],
+      "significant": true,
+      "n_tirages": 192,
+      "n_boot": 2000
+     },
+     "v0_moins_v2_gain_passe2": {
+      "mean": 0.28440916538238525,
+      "ci95": [
+       0.2301839128136635,
+       0.3433248199522495
+      ],
+      "significant": true,
+      "n_tirages": 192,
+      "n_boot": 2000
+     }
+    }
+   },
+   "pilote20": {
+    "20": {
+     "v0_mean": 22.76348876953125,
+     "v2_mean": 22.709848403930664,
+     "lmmse_wmmse100_mean": 22.366180419921875,
+     "wiener_wmmse100_mean": 22.64923095703125,
+     "meilleure_classique": "Wiener + WMMSE 100 it.",
+     "v0_moins_meilleure_classique": {
+      "mean": 0.11425724625587463,
+      "ci95": [
+       0.014614098099991679,
+       0.19705491475760933
+      ],
+      "significant": true,
+      "n_tirages": 192,
+      "n_boot": 2000
+     },
+     "v0_moins_v2_gain_passe2": {
+      "mean": 0.0536397248506546,
+      "ci95": [
+       0.035628835950046775,
+       0.07714627850800748
+      ],
+      "significant": true,
+      "n_tirages": 192,
+      "n_boot": 2000
+     }
+    },
+    "30": {
+     "v0_mean": 33.47135543823242,
+     "v2_mean": 33.11014938354492,
+     "lmmse_wmmse100_mean": 31.189607620239258,
+     "wiener_wmmse100_mean": 32.320884704589844,
+     "meilleure_classique": "Wiener + WMMSE 100 it.",
+     "v0_moins_meilleure_classique": {
+      "mean": 1.1504716873168945,
+      "ci95": [
+       0.8701638996601104,
+       1.410073810815811
+      ],
+      "significant": true,
+      "n_tirages": 192,
+      "n_boot": 2000
+     },
+     "v0_moins_v2_gain_passe2": {
+      "mean": 0.3612085282802582,
+      "ci95": [
+       0.30046137794852257,
+       0.42558532357215884
+      ],
+      "significant": true,
+      "n_tirages": 192,
+      "n_boot": 2000
+     }
+    }
+   }
+  },
+  "ericsson": {
+   "pilote0": {
+    "20": {
+     "v0_mean": 23.340917587280273,
+     "v2_mean": 23.290353775024414,
+     "lmmse_wmmse100_mean": 18.87969970703125,
+     "wiener_wmmse100_mean": 22.41730499267578,
+     "meilleure_classique": "Wiener + WMMSE 100 it.",
+     "v0_moins_meilleure_classique": {
+      "mean": 0.9236111640930176,
+      "ci95": [
+       0.8339300960302353,
+       1.0108659476041792
+      ],
+      "significant": true,
+      "n_tirages": 192,
+      "n_boot": 2000
+     },
+     "v0_moins_v2_gain_passe2": {
+      "mean": 0.05055922269821167,
+      "ci95": [
+       0.03761287853121757,
+       0.06362898256629705
+      ],
+      "significant": true,
+      "n_tirages": 192,
+      "n_boot": 2000
+     }
+    },
+    "30": {
+     "v0_mean": 30.60890769958496,
+     "v2_mean": 30.351333618164062,
+     "lmmse_wmmse100_mean": 21.369173049926758,
+     "wiener_wmmse100_mean": 27.53521156311035,
+     "meilleure_classique": "Wiener + WMMSE 100 it.",
+     "v0_moins_meilleure_classique": {
+      "mean": 3.073694944381714,
+      "ci95": [
+       2.8408681035041807,
+       3.2939122676849366
+      ],
+      "significant": true,
+      "n_tirages": 192,
+      "n_boot": 2000
+     },
+     "v0_moins_v2_gain_passe2": {
+      "mean": 0.25757595896720886,
+      "ci95": [
+       0.20320896655321122,
+       0.31769386455416676
+      ],
+      "significant": true,
+      "n_tirages": 192,
+      "n_boot": 2000
+     }
+    }
+   },
+   "pilote10": {
+    "20": {
+     "v0_mean": 24.126609802246094,
+     "v2_mean": 24.06015968322754,
+     "lmmse_wmmse100_mean": 22.367769241333008,
+     "wiener_wmmse100_mean": 23.77001953125,
+     "meilleure_classique": "Wiener + WMMSE 100 it.",
+     "v0_moins_meilleure_classique": {
+      "mean": 0.35658693313598633,
+      "ci95": [
+       0.2509486749768257,
+       0.4503067143261432
+      ],
+      "significant": true,
+      "n_tirages": 192,
+      "n_boot": 2000
+     },
+     "v0_moins_v2_gain_passe2": {
+      "mean": 0.06644772738218307,
+      "ci95": [
+       0.0518292112275958,
+       0.0826320668682456
+      ],
+      "significant": true,
+      "n_tirages": 192,
+      "n_boot": 2000
+     }
+    },
+    "30": {
+     "v0_mean": 33.91092300415039,
+     "v2_mean": 33.47562789916992,
+     "lmmse_wmmse100_mean": 27.995460510253906,
+     "wiener_wmmse100_mean": 32.07588577270508,
+     "meilleure_classique": "Wiener + WMMSE 100 it.",
+     "v0_moins_meilleure_classique": {
+      "mean": 1.8350392580032349,
+      "ci95": [
+       1.5353690445423127,
+       2.1144662320613863
+      ],
+      "significant": true,
+      "n_tirages": 192,
+      "n_boot": 2000
+     },
+     "v0_moins_v2_gain_passe2": {
+      "mean": 0.43529626727104187,
+      "ci95": [
+       0.3642566926777363,
+       0.5147992208600044
+      ],
+      "significant": true,
+      "n_tirages": 192,
+      "n_boot": 2000
+     }
+    }
+   },
+   "pilote20": {
+    "20": {
+     "v0_mean": 24.303865432739258,
+     "v2_mean": 24.23563575744629,
+     "lmmse_wmmse100_mean": 23.906126022338867,
+     "wiener_wmmse100_mean": 24.229955673217773,
+     "meilleure_classique": "Wiener + WMMSE 100 it.",
+     "v0_moins_meilleure_classique": {
+      "mean": 0.07390951365232468,
+      "ci95": [
+       -0.02488250061869621,
+       0.16397280767559996
+      ],
+      "significant": false,
+      "n_tirages": 192,
+      "n_boot": 2000
+     },
+     "v0_moins_v2_gain_passe2": {
+      "mean": 0.06822717934846878,
+      "ci95": [
+       0.05363848535344005,
+       0.08408379927277565
+      ],
+      "significant": true,
+      "n_tirages": 192,
+      "n_boot": 2000
+     }
+    },
+    "30": {
+     "v0_mean": 35.008358001708984,
+     "v2_mean": 34.50374221801758,
+     "lmmse_wmmse100_mean": 32.98627853393555,
+     "wiener_wmmse100_mean": 34.65456008911133,
+     "meilleure_classique": "Wiener + WMMSE 100 it.",
+     "v0_moins_meilleure_classique": {
+      "mean": 0.3537959158420563,
+      "ci95": [
+       0.009261221741326153,
+       0.6636986181139946
+      ],
+      "significant": true,
+      "n_tirages": 192,
+      "n_boot": 2000
+     },
+     "v0_moins_v2_gain_passe2": {
+      "mean": 0.5046184062957764,
+      "ci95": [
+       0.4275641396641731,
+       0.5873970314860341
+      ],
+      "significant": true,
+      "n_tirages": 192,
+      "n_boot": 2000
+     }
+    }
+   }
+  }
+ },
+ "zero_shot_perfect_csi": {
+  "stecath": {
+   "20": {
+    "base_mean": 22.326602935791016,
+    "base_passe2_mean": 22.378734588623047,
+    "wmmse300_mean": 22.348770141601562,
+    "base_passe2_moins_wmmse300": {
+     "mean": 0.029964923858642578,
+     "ci95": [
+      -0.042447350919246674,
+      0.11111643761396407
+     ],
+     "significant": false,
+     "n_tirages": 64,
+     "n_boot": 2000
+    }
+   },
+   "30": {
+    "base_mean": 33.282676696777344,
+    "base_passe2_mean": 33.66371154785156,
+    "wmmse300_mean": 33.55506134033203,
+    "base_passe2_moins_wmmse300": {
+     "mean": 0.1086464524269104,
+     "ci95": [
+      -0.14243300184607505,
+      0.3272670499980448
+     ],
+     "significant": false,
+     "n_tirages": 64,
+     "n_boot": 2000
+    }
+   }
+  },
+  "decarie": {
+   "20": {
+    "base_mean": 23.304080963134766,
+    "base_passe2_mean": 23.349632263183594,
+    "wmmse300_mean": 23.254932403564453,
+    "base_passe2_moins_wmmse300": {
+     "mean": 0.09470188617706299,
+     "ci95": [
+      0.024173076450824737,
+      0.1803618192672729
+     ],
+     "significant": true,
+     "n_tirages": 64,
+     "n_boot": 2000
+    }
+   },
+   "30": {
+    "base_mean": 34.85993194580078,
+    "base_passe2_mean": 35.329345703125,
+    "wmmse300_mean": 35.04474639892578,
+    "base_passe2_moins_wmmse300": {
+     "mean": 0.284603089094162,
+     "ci95": [
+      0.08393980488181114,
+      0.4592634491622447
+     ],
+     "significant": true,
+     "n_tirages": 64,
+     "n_boot": 2000
+    }
+   }
+  },
+  "ericsson": {
+   "20": {
+    "base_mean": 24.115802764892578,
+    "base_passe2_mean": 24.2136287689209,
+    "wmmse300_mean": 24.063980102539062,
+    "base_passe2_moins_wmmse300": {
+     "mean": 0.14965087175369263,
+     "ci95": [
+      -0.061787334829568864,
+      0.36642014980316145
+     ],
+     "significant": false,
+     "n_tirages": 64,
+     "n_boot": 2000
+    }
+   },
+   "30": {
+    "base_mean": 35.31867980957031,
+    "base_passe2_mean": 35.93003845214844,
+    "wmmse300_mean": 36.194332122802734,
+    "base_passe2_moins_wmmse300": {
+     "mean": -0.2642934024333954,
+     "ci95": [
+      -0.6185691118240356,
+      0.06833055987954122
+     ],
+     "significant": false,
+     "n_tirages": 64,
+     "n_boot": 2000
+    }
+   }
+  }
+ }
+}
