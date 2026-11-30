@@ -7,7 +7,8 @@ Détails et chiffres complets : `FINDINGS.md`, phases 14 à 19.
 - Jusqu'à 20 dB, le précodeur est au niveau de WMMSE convergé (300 it.) sur St-Catherine, Décarie et Ericsson, sans aucune donnée de site.
 - L'écart au fort SNR est expliqué : ce n'est pas un problème de site mais une limite de précision du réseau (l'interférence résiduelle plafonne vers −45 dB, quel que soit le canal).
 - Il est corrigé par une **deuxième passe** : un petit transformer qui reçoit le canal effectif de la première solution (ce que chaque utilisateur recevrait) et la corrige. Activée seulement au-delà de 20 dB.
-- Résultat, CSI parfait, 30 dB : St-Catherine 33,7 (WMMSE 33,6), Décarie 35,3 (35,0), Ericsson 35,9, et 36,1 en répétant la passe (36,2).
+- Résultat, CSI parfait, 30 dB : St-Catherine 33,7 (WMMSE 33,6), Décarie 35,3 (35,0), Ericsson 35,9, et 36,1 en répétant la passe (36,2). Intervalles de confiance : au niveau de WMMSE convergé (au-dessus seulement à Décarie, de façon significative).
+- Entraîner sur UMi seul ou sur le mélange 3GPP ne change rien sur les sites (précodeur seul comme chaîne complète) : ce qui compte est la variété des situations couvertes, pas le nom du scénario. (Figures : `fig2_zeroshot_fortSNR`, `fig3_plancher`, `fig7_wmmse_iterations`.)
 
 ## 2. Fine-tuning (complet, LoRA)
 - Peu utile : +0,03 à +0,3 bps/Hz avec 400 à 4 000 canaux du site, même en n'adaptant que la deuxième passe.
@@ -15,20 +16,22 @@ Détails et chiffres complets : `FINDINGS.md`, phases 14 à 19.
 
 ## 3. CSI imparfait (erreur synthétique à l'entraînement, vrai estimateur au déploiement)
 - Précodeur seul + estimateur LMMSE : au niveau de WMMSE robuste ou au-dessus sur UMi et sur les 3 sites jusqu'à un pilote de 10 dB ; avec un bon pilote (20 dB), 0,1 à 0,4 en dessous.
-- **Chaîne complète depuis les pilotes** (encodeur fréquentiel + précodeur + deuxième passe), pilote 20 dB, 30 dB : St-Catherine 31,9 contre 30,7 (meilleure chaîne classique), Décarie 33,5 contre 32,3, Ericsson 35,0 contre 34,7. À pilote 0 dB, Ericsson : 30,6 contre 27,5.
+- **Chaîne complète depuis les pilotes** (encodeur fréquentiel + précodeur + deuxième passe), pilote 20 dB, 30 dB : St-Catherine 31,9 contre 30,7 (meilleure chaîne classique), Décarie 33,5 contre 32,3, Ericsson 35,0 contre 34,7. À pilote 0 dB, Ericsson : 30,6 contre 27,5. Écart significatif (bootstrap) dans 17 cas sur 18 (seule exception : Ericsson, pilote 20 dB, 20 dB). (Figures : `fig1_pilotes_sites`, `fig6_lancer_de_rayons`.)
+- Avec un très bon pilote, l'écart résiduel du précodeur seul (0,1 à 0,4) vient de la limite de précision qui réapparaît quand l'estimation devient précise ; la deuxième passe le réduit à ~0,1, et la chaîne complète reste devant.
 
 ## 4. BER avec modulation
-- Modulation adaptative par flux (BER cible 10⁻³, non codé) : meilleur débit transmis que WMMSE et RZF (9,98 contre 9,56 et 2,7 à 20 dB).
+- Modulation adaptative par flux (BER cible 10⁻³, non codé), chaîne complète depuis les pilotes, UMi + 3 sites : **meilleur débit transmis partout**. Pilote 10 dB, 30 dB : Ericsson 24,2 contre 22,2 (Wiener + WMMSE), 18,3 (LMMSE + WMMSE robuste) et 14,9 (LMMSE + RZF). (Figure : `fig8_ber`.)
 
 ## 5. Complexité et énergie face à RZF (et WMMSE)
 - **Correction par rapport au 25 novembre** : la forme de WMMSE comptée alors n'était pas la meilleure. La meilleure implémentation publiée, R-WMMSE (Zhao et al., IEEE TSP 2023 : itération sur une matrice K×K), donne le même précodeur pour bien moins de calcul. RZF et WMMSE tiennent en 12-15 bits en virgule fixe (vérifié).
 - Un audit des calculs a corrigé une erreur de notre côté (bits comptés b au lieu de b + 1).
 - **Face à RZF** : il coûte 3 à 5 fois moins en calcul, mais perd 7 bps/Hz à St-Catherine et 5 à Ericsson. **Battre RZF en complexité n'est pas atteignable** ; notre gain est en débit.
 - **Face à R-WMMSE** (énergie de calcul, débit égal) : 1,4 à 2 fois moins cher sur le canal difficile (St-Catherine), à égalité sur le canal facile (Ericsson).
-- Face à WMMSE compté comme dans la littérature classique (une inversion M×M par itération) : 40 à 1 600 fois moins cher.
+- **Massif (M = 64, K = 8)** : WMMSE converge très lentement ; il faut ~2 000 itérations de R-WMMSE pour égaler notre débit à 20 dB, et il ne l'atteint jamais à 30 dB. À débit égal, notre précodeur (non encore quantifié, 8 bits supposés) est ~18 fois moins cher que R-WMMSE. Plus il y a d'utilisateurs et plus le canal est difficile, plus notre avantage grandit.
+- Face à WMMSE compté comme dans la littérature classique (une inversion M×M par itération) : 40 à 1 600 fois moins cher. (Figure : `fig4_energie`.)
 - **À l'échelle du système**, si le précodeur est recalculé une fois par créneau, son énergie devient négligeable devant la puissance émise dès quelques watts : l'efficacité énergétique est dominée par le débit.
 - Notre avantage vient de la tolérance à la quantification (3 à 9 bits contre 13 à 15), pas d'un nombre d'opérations plus faible.
-- Pour réduire le calcul : calculer moins de sous-porteuses selon l'étalement des retards et le SNR (÷ 1,3 à ÷ 1,9 en moyenne, sans perte notable). Réduire la largeur du réseau fait perdre le zero-shot.
+- Pour réduire le calcul : calculer moins de sous-porteuses selon l'étalement des retards et le SNR (÷ 1,3 en CSI parfait ; dans la vraie chaîne depuis les pilotes, la règle recalée divise encore le calcul par ~2 pour < 0,25 % de perte). Ce levier vaut aussi pour les méthodes classiques. Réduire la largeur du réseau fait perdre le zero-shot. (Figure : `fig5_pas_adaptatif`.)
 
 ## 6. FPGA
 - Précodeur 2 couches quantifié (St-Catherine, coût FPGA intégré à ART : poids 2-3 bits sans DSP), Vitis HLS 2022.2, Alveo U280.
@@ -40,7 +43,7 @@ Détails et chiffres complets : `FINDINGS.md`, phases 14 à 19.
 - « Entraînement plus général » : aucun changement d'entraînement (UMa seul, mélange 3GPP, données à fort SINR) ne comble l'écart au fort SNR ; c'est la deuxième passe (architecture) qui le fait.
 - Battre RZF en complexité : non atteint ; la comparaison d'énergie du 25 novembre est corrigée (forme R-WMMSE, bits b + 1).
 - Le FPGA porte sur le précodeur seul, 2 couches (St-Catherine) ; la v0 (encodeur + 8 couches + deuxième passe) n'est ni quantifiée ni en matériel, et son énergie n'est pas encore calculée.
-- Une seule graine pour la plupart des résultats, pas encore d'intervalles de confiance.
+- Une seule graine pour la base (la deuxième passe : 2 graines, écart ≤ 0,05) ; intervalles de confiance calculés pour les affirmations principales.
 - Convention d'angles des sites du labo (MIMO GenEE) à confirmer avec Jerome.
 - Ericsson à 40 dB en CSI parfait : encore sous WMMSE convergé.
 
