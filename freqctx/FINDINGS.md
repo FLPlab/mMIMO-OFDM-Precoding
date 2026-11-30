@@ -1853,6 +1853,14 @@ Modèle 2 couches ART-FPGA λ = 0,3 (St-Catherine, 24,56 bps/Hz), xcu280, Vivado
 - **Ressources après implémentation : 74,6 k LUT (5,7 %), 110 k FF (4,2 %), 410 DSP (4,5 %), 11 BRAM** — bien moins que l'estimation de synthèse (171 k LUT) : ~15 instances par U280 en ordre de grandeur, soit ~5 bandes de 100 MHz (M = 64, K = 4).
 - `stream` : version corrigée (`l2_stream_l03_d`) en cosimulation PASS (latence 1 385-1 476 cycles, intervalle 1 116 pour 64 SC) ; l'ancienne implémentation (avant correction) ratait l'horloge de 4 ns (WNS −8,7 ns) : placement-routage de la version corrigée à faire. Version 8 couches repliée générée (`l8_fold8`), pas encore synthétisée.
 
+### Pas adaptatif dans la chaîne réelle depuis les pilotes (`experiments/phase19_step_pilots.py`, `results/phase19/step_pilots.json`, évaluation seule)
+Chaîne v0 (encodeur + v2 + passe au-delà de 20 dB), W sur 1 SC sur s interpolé, τ_rms estimé depuis les pilotes, s ∈ {1, 3, 6, 12, 24}, 6 jeux × pilote 0/10/20 dB × SNR 10/20/30 dB, 192 tirages. MAC/SC = encodeur 161 k (une fois pour la bande) + précodeur 717 k/s (+363 k/s au-delà de 20 dB). Moyennes sur les jeux et SNR (s moyen harmonique, perte, MAC/SC total) :
+- pilote 0 dB : règle CSI parfait s = 3,9, 0,04 %, 657 k ; **recalée sur UMi dans cette chaîne s = 6,9, 0,17 %, 316 k** ; oracle 0,5 % s = 12,1, 264 k.
+- pilote 10 dB : 4,4 / 0,06 % / 649 k ; recalée 8,0 / 0,20 % / 325 k ; oracle 10,5 / 294 k.
+- pilote 20 dB : 6,8 / 0,10 % / 513 k ; recalée 9,4 / 0,22 % / 352 k ; oracle 10,1 / 310 k.
+- **En CSI estimé, la règle réglée en CSI parfait est trop prudente** : recalée dans la chaîne réelle, elle divise le calcul par ~2 pour < 0,25 % de perte moyenne. UMi/UMa restent proches (oracle s ≈ 3-6) ; RMa et les sites tolèrent s = 16-18.
+- Réserve : un couple (α0, γ) par SNR pilote (le SNR pilote pourrait entrer dans la règle) ; τ_rms estimé par un sondeur LMMSE générique, pas par l'encodeur.
+
 ## Prochaine étape
 (1) 3 graines pour l'attention en fréquence D64. (2) Réduire le coût. (3) Bootstrap sur les tirages. (4) Faire le point avant d'aller plus loin (pilote 20 dB, vieillissement, M64).
 Cible principale ensuite (phases 2–3) : le régime pilote 10 dB, où il reste 2,7 à 5,9 bps/Hz après LMMSE.
