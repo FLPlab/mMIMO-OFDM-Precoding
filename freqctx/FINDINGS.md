@@ -1889,6 +1889,15 @@ Bootstrap apparié sur les tirages (mêmes tirages pour les deux méthodes), 2 0
 - **Zero-shot CSI parfait, base + 2e passe − WMMSE 300** : Décarie +0,10 [0,02 ; 0,18] / +0,29 [0,08 ; 0,46] (significatif) ; St-Catherine +0,03 / +0,11 et Ericsson +0,15 / −0,26 [−0,62 ; 0,07] : non significatifs (64 tirages) → formulation correcte : « au niveau de WMMSE 300 », pas « au-dessus ».
 - **2e graine de la passe** : écart à la 1re graine ≤ 0,045 bps/Hz (moyenne 0,010) sur 18 comparaisons (CSI parfait et chaîne depuis les pilotes).
 
+### Marge restante de l'estimation : v0 contre une borne « génie » (`experiments/phase19_genie_gap.py`, `results/phase19/genie_gap.json`)
+Génie = LMMSE par lien avec la covariance exacte des trajets du tirage (sondage à contrôle de puissance pris en compte), suivi de WMMSE robuste 300 it. ou de notre précodeur. v0 = encodeur + v2 + passe au-delà de 20 dB. Débit à 20 / 30 dB, v0 | génie + notre précodeur | génie + WMMSE robuste 300 :
+- UMi pilote 0 : 15,50 / 19,90 | 15,84 / 20,60 | 15,90 / 20,63 ; pilote 10 : 17,07 / 23,86 | 17,23 / 24,49 | 17,30 / 24,53 ; pilote 20 : 17,50 / 25,78 | 17,57 / 26,17 | 17,64 / 26,15.
+- St-Catherine pilote 0 : 20,45 / 26,35 | 20,89 / 27,38 | 20,99 / 27,87 ; pilote 10 : 21,70 / 30,41 | 21,84 / 30,91 | 22,00 / 31,77 ; pilote 20 : 21,96 / 31,87 | 21,99 / 31,86 | 22,17 / 32,91.
+- Ericsson pilote 0 : 23,29 / 30,61 | 23,52 / 31,17 | 23,60 / 31,91 ; pilote 10 : 24,06 / 33,91 | 24,15 / 34,03 | 24,29 / 35,36 ; pilote 20 : 24,24 / 35,01 | 24,27 / 34,75 | 24,42 / 36,26 (Décarie : même tendance).
+- **Marge de l'estimation (génie + notre précodeur − v0)** : à 20 dB, 0,03 à 0,4 partout ; à 30 dB, 0,4 à 0,7 en 3GPP, et sur les sites ~0 à pilote 20 dB, 0,1-0,5 à pilote 10 dB, 0,5-1,0 à pilote 0 dB. **Améliorer l'encodeur ne vaut la peine qu'à pilote faible et fort SNR.**
+- **Au fort SNR, l'écart restant vient surtout du précodeur** : avec une estimation génie, WMMSE robuste 300 fait 0,5 à 1,3 de plus que notre précodeur sur les sites à 30 dB (plancher de précision, déjà vu en CSI parfait).
+- ⚠ RMa : la v0 dépasse le « génie » (pilote 10 dB, 30 dB : 24,62 contre 22,65) — la borne n'en est pas une sur RMa (probablement la composante LOS mal décrite par la covariance des trajets) ; résultat RMa non interprétable.
+
 ## Prochaine étape
 (1) 3 graines pour l'attention en fréquence D64. (2) Réduire le coût. (3) Bootstrap sur les tirages. (4) Faire le point avant d'aller plus loin (pilote 20 dB, vieillissement, M64).
 Cible principale ensuite (phases 2–3) : le régime pilote 10 dB, où il reste 2,7 à 5,9 bps/Hz après LMMSE.
