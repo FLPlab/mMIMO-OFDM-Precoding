@@ -30,9 +30,11 @@ Détails et chiffres complets : `FINDINGS.md`, phases 14 à 19.
 - Notre avantage vient de la tolérance à la quantification (3 à 9 bits contre 13 à 15), pas d'un nombre d'opérations plus faible.
 - Pour réduire le calcul : calculer moins de sous-porteuses selon l'étalement des retards et le SNR (÷ 1,3 à ÷ 1,9 en moyenne, sans perte notable). Réduire la largeur du réseau fait perdre le zero-shot.
 
-## 6. FPGA (à compléter avec les résultats de placement-routage et de cosimulation)
-- Précodeur 2 couches quantifié (St-Catherine), Vitis HLS, Alveo U280 : 64 sous-porteuses en 3,8 µs (4 instances par carte) ; architecture repliée : une instance tient un tiers de bande 5G.
-- Coût FPGA intégré à ART (poids 2-3 bits sans DSP).
+## 6. FPGA
+- Précodeur 2 couches quantifié (St-Catherine, coût FPGA intégré à ART : poids 2-3 bits sans DSP), Vitis HLS 2022.2, Alveo U280.
+- Architecture repliée (S = 8), **validée jusqu'au placement-routage** : 300 MHz réels, 75 k LUT (5,7 % de la carte), 410 DSP, cosimulation RTL bit à bit réussie. Une instance traite un tiers de bande 5G (1 092 sous-porteuses par créneau de 0,5 ms) ; de l'ordre de 15 instances par carte.
+- La cosimulation a révélé deux bogues de synthèse (lecture de tables, profondeur de FIFO), corrigés dans le générateur.
+- Version déroulée (64 sous-porteuses en ~1 400 cycles) : cosimulation réussie, placement-routage en cours. Version 8 couches : générée, à synthétiser.
 
 ## Résultat nouveau
 En OFDM, la « décision » du précodeur (qui reçoit quelle puissance) varie très lentement en fréquence, alors que « l'exécution » (annuler l'interférence avec le canal local) doit être refaite à chaque sous-porteuse.
