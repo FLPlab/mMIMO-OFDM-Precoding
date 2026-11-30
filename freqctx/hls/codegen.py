@@ -156,7 +156,14 @@ class MathGen:
         self.ip = ip
 
     def constants(self):
-        return (carr("GELU_TAB", self.ip.gelu_tab) + carr("LOG2_TAB", LOG2_TAB) + carr("RS_TAB", RS_TAB, "long long")
+        # Tables d'ecarts T[i+1] - T[i] : chaque interpolation lit T[i] et D[i] a la MEME adresse. Avec T[i] et T[i+1],
+        # Vitis HLS 2022.2 partitionne la ROM en deux bancs pair/impair et, pour certaines instances deroulees, lit
+        # T[i+1], T[i+2] (decalage d'une case) : sorties RTL fausses en cosimulation (28 nov.) alors que la simulation C
+        # est exacte. Memes valeurs numeriques.
+        d = lambda t: np.diff(np.asarray(t, dtype=np.int64))
+        return (carr("GELU_TAB", self.ip.gelu_tab) + carr("GELU_DIF", d(self.ip.gelu_tab))
+                + carr("LOG2_TAB", LOG2_TAB) + carr("LOG2_DIF", d(LOG2_TAB))
+                + carr("RS_TAB", RS_TAB, "long long") + carr("RS_DIF", d(RS_TAB), "long long")
                 + f"static const int LOG10_2 = {LOG10_2};\n")
 
     def source(self, a: Arch):
@@ -208,7 +215,7 @@ template<int W, int S, int RW> static inline ap_uint<RW> irsqrt(ap_uint<W> x0) {
     ap_uint<32> t = e2 >= 0 ? (ap_uint<32>)(xw >> e2) : (ap_uint<32>)(xw << (-e2));
     int i = (t >> 24) - 64;
     ap_uint<24> fr = t(23, 0);
-    ap_int<33> d = (ap_int<33>)RS_TAB[i + 1] - (ap_int<33>)RS_TAB[i];
+    ap_int<33> d = (ap_int<33>)RS_DIF[i];
     // Largeurs exactes (memes valeurs qu'en 64 bits) : y <= 2^31, yy, p, y2 < 2^32 -> multiplieurs 33 x 34 bits.
     ap_int<33> y = (ap_int<33>)RS_TAB[i] + rsh<24>(d * fr);
     ap_int<34> yy = (y * y) >> 30;
@@ -223,16 +230,18 @@ template<int W> static inline ap_int<24> ilog2_fix(ap_uint<W> x) {   // log2(x),
     ap_uint<30> u = t(29, 0);
     int i = u >> 22;
     ap_uint<22> fr = u(21, 0);
-    return (ap_int<24>)msb * ONE + LOG2_TAB[i] + rsh<22>((ap_int<14>)(LOG2_TAB[i + 1] - LOG2_TAB[i]) * fr);
+    return (ap_int<24>)msb * ONE + LOG2_TAB[i] + rsh<22>((ap_int<14>)LOG2_DIF[i] * fr);
 }
 static inline act_t gelu(act_t x) {           // table de 257 valeurs, pas 1/16 sur [-8, 8], interpolation lineaire
     const act_t lo = -8 * ONE; const int sh = FRAC - 4;
     if (x >= 8 * ONE) return x;
     if (x <= lo) return 0;
-    ap_uint<17> u = x - lo;
-    int i = u >> sh; if (i > 255) i = 255;
-    ap_uint<8> fr = u - (i << sh);
-    return GELU_TAB[i] + rsh<sh>((ap_int<14>)(GELU_TAB[i + 1] - GELU_TAB[i]) * fr);
+    // lo < x < 8 : u < 2^16, i = u / 256 <= 255 (la borne i <= 255 n'est jamais active). Indice par tranches de bits :
+    // la forme `int i = u >> sh; if (i > 255) i = 255; fr = u - (i << sh)` est mal synthetisee par Vitis HLS 2022.2
+    // (adresse de table i + 1 pour une partie des instances deroulees, cosimulation RTL du 28 nov.).
+    ap_uint<16> u = x - lo;
+    ap_uint<8> i = u(15, sh), fr = u(sh - 1, 0);
+    return GELU_TAB[i] + rsh<sh>((ap_int<14>)GELU_DIF[i] * fr);
 }
 """
 

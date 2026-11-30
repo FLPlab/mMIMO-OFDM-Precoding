@@ -544,9 +544,14 @@ struct c_sc_t {{ cq_t r[K][K], i[K][K]; }};
         for v in ("w_re", "w_im"):
             s += a.partition(v, 3) + a.partition(v, 2, a.ant)
         ng = 64 // a.ant
-        streams = [("mgrp_t", "m_s", 64), ("n2_sc_t", "n2_s", 2), ("ri_sc_t", "ri_s", 4), ("pdb_sc_t", "pdb_s", 4),
+        # m_s et w_s : le producteur ecrit un groupe par iteration et la valeur de fin de sous-porteuse (n2, rip) a la
+        # derniere ; le consommateur lit cette valeur AVANT les groupes. Profondeur NG = 64 (ANT = 1) -> interblocage en
+        # cosimulation RTL (28 nov.) : l'ecriture du groupe suivant bloque le pipeline avant l'ecriture de n2 / rip
+        # (etage plus tardif). Il faut NG + la profondeur du pipeline producteur : 2 NG (>= 64).
+        dsc = max(64, 2 * ng)
+        streams = [("mgrp_t", "m_s", dsc), ("n2_sc_t", "n2_s", 2), ("ri_sc_t", "ri_s", 4), ("pdb_sc_t", "pdb_s", 4),
                    ("hgrp_t", "h_g", 64), ("hgrp_t", "h_w", ng * a.nsc), ("gsc_t", "g_s", 2), ("ef_t", "ef_s", 32),
-                   ("c_sc_t", "c_s", 1), ("wgrp_t", "w_s", 64), ("rip_t", "rip_s", 2)]
+                   ("c_sc_t", "c_s", 1), ("wgrp_t", "w_s", dsc), ("rip_t", "rip_s", 2)]
         # tokens larges (600-1300 bits) : profondeur 2 (FIFO en registres) ; blocs par sous-porteuse (2 304 bits) :
         # profondeur 1 (le consommateur attend le bloc) ; relais x -> tri et e -> f2 : >= 16 tokens (attente du bloc) -> 32
         # tokens larges (600-1300 bits) : profondeur 1 (registre + poignee de main, pas de multiplexeur ; un token

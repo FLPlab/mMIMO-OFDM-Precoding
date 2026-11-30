@@ -1845,6 +1845,14 @@ Même chaîne que St-Catherine (32 bits 40 000 pas, ART λ = 5, produits quantif
 - R-WMMSE à Ericsson : 30 it. 37,31 @ 0,077-0,086 ; 100 it. 38,67 @ 0,22-0,24. **Notre point tombe entre les deux, dans le régime de R-WMMSE à ~60-70 it.** : à peu près à égalité (légèrement dominé avec la correction b + 1). Les versions 2 et 4 couches étaient nettement dominées par R-WMMSE 5 it. RZF : 33,44 @ 0,013 (+5,0 bps/Hz pour nous, 11-15× plus cher).
 - Conclusion énergie, canal facile : **égalité avec R-WMMSE en 8 couches**, pas d'avantage ; canal difficile (St-Catherine) : 1,4-2× mieux.
 
+### FPGA : placement-routage et cosimulation RTL de l'architecture repliée S = 8 (28 nov., `hls_work/l2_fold8_l03_d`, générateurs `hls/codegen.py`, `hls/foldgen.py`)
+Modèle 2 couches ART-FPGA λ = 0,3 (St-Catherine, 24,56 bps/Hz), xcu280, Vivado hors contexte après Vitis HLS 2022.2.
+- **Deux bogues trouvés par la cosimulation RTL (simulation C exacte) et corrigés dans les générateurs** : (1) Vitis 2022.2 partitionne les tables d'interpolation (GELU, log2, irsqrt) en bancs pair/impair et lit parfois T[i+1], T[i+2] dans les instances déroulées → tables d'écarts D[i] lues à la même adresse que T[i] (mêmes valeurs) ; (2) interblocage des FIFO m_s / w_s (profondeur NG = 64 trop faible quand la valeur de fin de sous-porteuse est lue avant les groupes) → profondeur max(64, 2 NG).
+- **Cosimulation RTL : PASS** (bit à bit), latence 9 188-9 564 cycles, intervalle 8 441 cycles pour 64 SC.
+- **Placement-routage : horloge 3,4 ns tenue (WNS +0,07 ns) → Fmax réelle ≈ 300 MHz** (≥ 280 MHz requis). 64 SC en ≈ 28 µs ; 1 092 SC (1/3 de bande 5G, créneau de 0,5 ms) en ≈ 480 µs : **une instance tient un tiers de bande, confirmé après routage**.
+- **Ressources après implémentation : 74,6 k LUT (5,7 %), 110 k FF (4,2 %), 410 DSP (4,5 %), 11 BRAM** — bien moins que l'estimation de synthèse (171 k LUT) : ~15 instances par U280 en ordre de grandeur, soit ~5 bandes de 100 MHz (M = 64, K = 4).
+- `stream` : version corrigée (`l2_stream_l03_d`) en cosimulation PASS (latence 1 385-1 476 cycles, intervalle 1 116 pour 64 SC) ; l'ancienne implémentation (avant correction) ratait l'horloge de 4 ns (WNS −8,7 ns) : placement-routage de la version corrigée à faire. Version 8 couches repliée générée (`l8_fold8`), pas encore synthétisée.
+
 ## Prochaine étape
 (1) 3 graines pour l'attention en fréquence D64. (2) Réduire le coût. (3) Bootstrap sur les tirages. (4) Faire le point avant d'aller plus loin (pilote 20 dB, vieillissement, M64).
 Cible principale ensuite (phases 2–3) : le régime pilote 10 dB, où il reste 2,7 à 5,9 bps/Hz après LMMSE.
