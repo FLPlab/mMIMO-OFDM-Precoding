@@ -7,7 +7,7 @@
   figC_wmmse_iters   : WMMSE selon le nombre d'iterations, rapporte a notre precodeur (CSI parfait).
   figD_interp        : precodeur calcule sur 1 SC sur s puis interpole (CSI parfait).
   figE_raytracing    : canaux de lancer de rayons jamais vus (labo + DeepMIMO), depuis les pilotes.
-Aucun calcul : tout est relu depuis results/. Sortie : results/presentation/.
+Aucun calcul : tout est relu depuis results/. Sortie : results/presentation/2026-11-25/.
 
     python -m experiments.presentation_figs
 """
@@ -25,7 +25,7 @@ from experiments import phase12_figs  # noqa: E402
 from experiments.phase12_mask import AQUA, BLUE, GRID, INK, MUTED, ORANGE, save, style  # noqa: E402
 from utils import RESULTS  # noqa: E402
 
-PRES = os.path.join(RESULTS, "presentation")
+PRES = os.path.join(RESULTS, "presentation", "2026-11-25")
 PINK = "#e87ba4"
 
 
