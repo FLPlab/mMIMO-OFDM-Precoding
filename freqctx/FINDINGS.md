@@ -1882,6 +1882,13 @@ UMi, puissances réelles, CSI parfait, 64 tirages × 600 SC (mêmes tirages que 
 - **Lecture** : en massif, WMMSE converge très lentement ; pour égaler notre débit à 20 dB il lui faut ~2 000 itérations (~24 µJ), et à 30 dB il ne l'atteint jamais. **À débit égal, notre précodeur (même non quantifié, 8 bits) est ~18× moins cher que R-WMMSE à 20 dB**, et 2,8× moins cher que R-WMMSE 300 it., qui a déjà un débit plus faible. C'est le régime où l'avantage énergétique est le plus net (contrairement à K = 4 sur canal facile).
 - Réserves : notre modèle massif n'est pas quantifié par ART (8 bits supposés) ; classiques comptés à 16 bits (12 bits mesurés suffiraient, ~25 % d'énergie en moins) ; un scénario (UMi).
 
+### Rigueur : intervalles de confiance (bootstrap) et 2e graine de la 2e passe (`experiments/phase19_bootstrap.py`, `results/phase19/bootstrap.json`, `results/phase19/refine_seed1.json`)
+Bootstrap apparié sur les tirages (mêmes tirages pour les deux méthodes), 2 000 rééchantillonnages, IC 95 %.
+- **Chaîne depuis les pilotes, v0 − meilleure chaîne classique** (Wiener + WMMSE dans les 18 cas) : pilote 0 dB : +0,83 à +0,92 (20 dB), +2,65 à +3,07 (30 dB) ; pilote 10 dB : +0,35 à +0,39 / +1,84 à +2,25 ; pilote 20 dB : St-Catherine +0,16 [0,10 ; 0,22] / +1,12 [0,87 ; 1,37], Décarie +0,11 [0,02 ; 0,20] / +1,15, Ericsson +0,07 [−0,03 ; 0,16] / +0,35 [0,01 ; 0,66]. **Significatif dans 17 cas sur 18** (seule exception : Ericsson, pilote 20 dB, 20 dB).
+- **Gain de la 2e passe (v0 − v2)** : significatif dans les 18 cas, +0,03 à +0,07 à 20 dB, +0,14 à +0,51 à 30 dB.
+- **Zero-shot CSI parfait, base + 2e passe − WMMSE 300** : Décarie +0,10 [0,02 ; 0,18] / +0,29 [0,08 ; 0,46] (significatif) ; St-Catherine +0,03 / +0,11 et Ericsson +0,15 / −0,26 [−0,62 ; 0,07] : non significatifs (64 tirages) → formulation correcte : « au niveau de WMMSE 300 », pas « au-dessus ».
+- **2e graine de la passe** : écart à la 1re graine ≤ 0,045 bps/Hz (moyenne 0,010) sur 18 comparaisons (CSI parfait et chaîne depuis les pilotes).
+
 ## Prochaine étape
 (1) 3 graines pour l'attention en fréquence D64. (2) Réduire le coût. (3) Bootstrap sur les tirages. (4) Faire le point avant d'aller plus loin (pilote 20 dB, vieillissement, M64).
 Cible principale ensuite (phases 2–3) : le régime pilote 10 dB, où il reste 2,7 à 5,9 bps/Hz après LMMSE.
