@@ -36,6 +36,14 @@ Détails et chiffres complets : `FINDINGS.md`, phases 14 à 19.
 - La cosimulation a révélé deux bogues de synthèse (lecture de tables, profondeur de FIFO), corrigés dans le générateur.
 - Version déroulée (64 sous-porteuses en ~1 400 cycles) : cosimulation réussie, placement-routage en cours. Version 8 couches : générée, à synthétiser.
 
+## Limites et ce qui manque (à dire nous-mêmes)
+- « Entraînement plus général » : aucun changement d'entraînement (UMa seul, mélange 3GPP, données à fort SINR) ne comble l'écart au fort SNR ; c'est la deuxième passe (architecture) qui le fait.
+- Battre RZF en complexité : non atteint ; la comparaison d'énergie du 25 novembre est corrigée (forme R-WMMSE, bits b + 1).
+- Le FPGA porte sur le précodeur seul, 2 couches (St-Catherine) ; la v0 (encodeur + 8 couches + deuxième passe) n'est ni quantifiée ni en matériel, et son énergie n'est pas encore calculée.
+- Une seule graine pour la plupart des résultats, pas encore d'intervalles de confiance.
+- Convention d'angles des sites du labo (MIMO GenEE) à confirmer avec Jerome.
+- Ericsson à 40 dB en CSI parfait : encore sous WMMSE convergé.
+
 ## Résultat nouveau
 En OFDM, la « décision » du précodeur (qui reçoit quelle puissance) varie très lentement en fréquence, alors que « l'exécution » (annuler l'interférence avec le canal local) doit être refaite à chaque sous-porteuse.
 
