@@ -116,8 +116,12 @@
   \end{equation}
   \item Closed-form reference (Wiener on the estimated power-delay profile):
         $c_0[t] = \max(P[t]-\kappa\hat\sigma^2, 0)/P[t]$, $c_{\pm1} = 0$, $\hat\sigma^2$ from the median tap power, $\kappa = 4$.
-  \item Learned encoder: the coefficients $c[t]$ are produced by 2 blocks over delay tokens (Conv1D over 7 taps + global mean),
-        input = tap powers and SNR. Linear in the pilots once $c$ is chosen (a data-adaptive banded Wiener filter).
+  \item Learned encoder: the coefficients $c[t]$ are produced by 2 blocks over delay tokens (softmax attention between taps,
+        width 32, for $M=8$; Conv1D over 7 taps + global mean for $M=64$), input = tap powers and SNR.
+        Linear in the pilots once $c$ is chosen (a data-adaptive banded Wiener filter).
+  \item It estimates the channel \emph{direction} 5--7.5\,dB better than LMMSE (amplitude left free); all the gain from pilots comes from it
+        (same precoder: LS per subcarrier 22.4, LMMSE 24.3, encoder 25.9 bps/Hz, UMi, pilot 10\,dB, 20\,dB).
+        An angle$\times$delay variant brings nothing measurable, even at $M=64$.
 \end{itemize}
 
 \section{Precoder architecture (pair transformer)}
@@ -148,6 +152,44 @@
         $\Wm$ linearly ($s=3$ is lossless on 3GPP channels; 12--24 on the nearly flat lab channels).
 \end{itemize}
 
+
+\section{Second pass: learned refinement from the effective channel}
+\begin{itemize}
+  \item Diagnosis of the base network (layer-wise linear probes, perfect CSI): the ``decision'' (per-user power and regularisation,
+        $\approx(\lambda_k,p_k)$ below) is readable after layer 1; layers 2--8 refine $\Cm$, whose relative error falls to
+        $\epsilon\approx0.5\%$. The residual interference scales as $\epsilon^2$: the leakage
+        $\sum_{j\neq k}|\h_k\w_j|^2/|\h_k\w_k|^2$ saturates near $-45$\,dB whatever the channel, while WMMSE keeps decreasing
+        ($-61$\,dB at 30\,dB, $-79$\,dB at 40\,dB). This floor only matters when the target SINR exceeds it (high SNR, well-conditioned channels):
+        it is a precision limit of the learned approximation, not a site mismatch (fine-tuning on site data closes almost nothing).
+  \item Refinement, with the base frozen and $\Cm^{(1)}$ its output:
+  \begin{equation}
+    \mathbf{E} = \tilde\Gm\Cm^{(1)} \ (=\tilde\Hm\Wm^{(1)},\ \text{effective channel}),\qquad
+    \Cm^{(2)} = \Cm^{(1)} + \Delta_\phi\big(\tilde\Gm,\mathbf{E},\Cm^{(1)}\big),
+  \end{equation}
+  where $\Delta_\phi$ is a 4-layer pair transformer (same blocks) whose output layer is initialised to zero (start = base).
+  Classical iterative-refinement argument: the error is computed exactly by products, so a correction accurate to 10\% divides the error by 10.
+  \item Applied only above 20\,dB (loss $\le 0.02$ bps/Hz elsewhere); repeating the same block 2--4 times keeps improving (stable, iteration-like).
+        Effect: leakage $-46\to-55$\,dB; at 30\,dB, perfect CSI, zero-shot: St-Catherine 33.7 (WMMSE 300: 33.6), D\'ecarie 35.3 (35.0),
+        Ericsson 35.9, and 36.1 with 4 passes (36.2). Cost 363\,k MAC per pass.
+  \item In the full chain from pilots (encoder + precoder + pass, pass transferred unchanged): up to $+0.5$ bps/Hz on the lab sites at 30\,dB, no loss anywhere.
+  \item What fails (documented): feedback of $\mathbf{E}$ inside a network trained end-to-end, a weight-shared iterated block, a pass trained with
+        estimation error, narrower networks (they lose zero-shot accuracy on unseen sites, which refinement does not restore).
+\end{itemize}
+
+\section{Structure of the solution and frequency correlation}
+\begin{itemize}
+  \item Optimal structure (Bj\"ornson, Bengtsson, Ottersten 2014), Gram form: $\Cm = (\Lambda\Gm + \sigma^2\I_K)^{-1}P^{1/2}$,
+        $\Lambda=\diag(\lambda_k)$, $P=\diag(p_k)$. The free network's $\Cm$ matches it to 1--5\% (median) with fitted $(\lambda,p)$.
+  \item $(\lambda,p)$ vary slowly in frequency (interpolation error over 24 subcarriers: 3--7\%), whereas the internal states of the free network,
+        $\Cm$ and $\Wm$ do not (15--23\%). ``Decision'' is smooth in frequency, ``execution'' (interference nulling on the local $\Gm$) is local.
+  \item Reference (not the main model): a 2-layer transformer predicting $(\lambda,p)$ + Newton--Schulz inversion
+        ($\mathbf{X}\leftarrow\mathbf{X}(2\I-\mathbf{A}\mathbf{X})$, 20 steps) matches or exceeds the free network at 193\,k MAC; with $(\lambda,p)$
+        computed on 1 subcarrier out of 24 and interpolated, $\approx 19$\,k MAC per subcarrier. Newton--Schulz needs 13--17 bits.
+  \item Adaptive frequency step (system setting, applies to classical precoders too): compute on 1 subcarrier out of $s$,
+        $s\,\Delta f \le 1/(\alpha_0\,\tau_{\mathrm{rms}}\,10^{\gamma\,\mathrm{SNR_{dB}}/10})$, $(\alpha_0,\gamma)$ fitted once on UMi;
+        average cost $\div1.3$ ($\div1.9$ for a looser setting) with respect to $s=3$.
+\end{itemize}
+
 \section{Training}
 \begin{itemize}
   \item Loss: $\mathcal{L} = -\E\big[R(\Wm_\theta)/R(\Wm_{\text{RZF}})\big]$ (normalisation balances SNRs and channels), SNR $\sim\mathcal{U}(0,30)$~dB.
@@ -159,7 +201,8 @@
 
 \section{Quantisation and cost models}
 \begin{itemize}
-  \item ART (lab): LSQ quantisers, learned bit widths per layer $(b_w,b_a)\in[1,8]$, values in $\pm(2^b-1)$;
+  \item ART (lab): LSQ quantisers, learned bit widths per layer $(b_w,b_a)\in[1,8]$, values in $\pm(2^b-1)$, i.e.\ $b+1$ signed bits
+        (energy must be counted on $b+1$ bits to compare with $b$-bit signed classical implementations);
         loss $\mathcal{L} = -R/R_{\text{ref}} + \lambda\,\mathrm{Cost}(\mathbf{b})/\mathrm{Cost}_{\text{ref}}$.
   \item ASIC energy (Moons et al., 2017, Horowitz constants; lab \texttt{Energy.py} v5):
         $E_{\text{MAC}}(b) \propto (b/16)^{\beta}$ plus memory accesses, $b=\max(b_w,b_a)$.
@@ -178,17 +221,27 @@ Real MAC per subcarrier; a complex product = 4 real MAC; $n$ = WMMSE iterations;
 Method & MAC & $K=4$, $M=64$ \\
 \midrule
 RZF & $4K^2M + 4K^3 + 4MK^2$ & 8.4\,k \\
-WMMSE, $M$-domain (SiPS eq.~12) & $O(nM^3)$ & --- \\
+WMMSE, one $M\times M$ inverse per user and iteration (SiPS, BitAdapt) & $\approx K\,n\,\tfrac83M^3$ & 2.88\,M per it. \\
+WMMSE, standard count (one $M\times M$ inverse per iteration) & $O(nM^3)$ & 1.19\,M per it. \\
 WMMSE, push-through, $\Hm\Wm$ and $\Hm^H\Cm$ each iteration & $4K^2M + n(8MK^2 + 4K^3)$ & 262\,k ($n=30$) \\
-WMMSE, Gram domain (iterate on $\Cm$ only) & $4K^2M + n\cdot 12K^3 + 4MK^2$ & 37\,k ($n=30$) \\
+R-WMMSE (Zhao et al.\ 2023; iterate on $\Cm$ only) & $\approx 9\,\text{k} + 1.1\,\text{k}\cdot n$ & 42\,k ($n=30$) \\
 Pair transformer, $L=2$, $h=16$ & see Sec.~5 & 141\,k \\
 \bottomrule
 \end{tabular}
 \end{center}
 \begin{itemize}
-  \item Gram-domain WMMSE: $\Gm$ once, then per iteration $\Gm\Cm$, $K\times K$ inverse and power $\tr(\Cm^H\Gm\Cm)$; exactly the same precoder, cost independent of $M$.
-  \item This is the fair (energy-optimal) baseline formulation. In MAC count it is cheaper than our 2-layer network;
-        the comparison then rests on precision (2--8 bit learned vs.\ 16/32 bit with divisions) and on latency (one pass vs.\ $n$ sequential iterations).
+  \item R-WMMSE (Zhao, Lu, Shi, Luo, IEEE TSP 2023, arXiv:2205.06225): $\Gm$ once, then per iteration $\Gm\Cm$, $K\times K$ inverse and power
+        $\tr(\Cm^H\Gm\Cm)$; exactly the same precoder, cost independent of $M$, no bisection. This is the fair baseline (main reference).
+        The standard literature count (one $M\times M$ inverse per iteration, Pellaco et al., Schynol \& Pesavento) is given as the classical reference;
+        the per-user count of SiPS/BitAdapt is redundant (the matrix is common to all users).
+  \item Fixed point (block exponent per column, table + Newton reciprocals, no division): RZF and WMMSE need 12--15 bits
+        (loss $\le 1\%$); the $K\times K$ inversion is the bottleneck.
+  \item Energy (Moons v5, audited), equal rate: RZF is 3--5$\times$ cheaper than our smallest network but loses 7--10 bps/Hz (St-Catherine);
+        against R-WMMSE, our 8-layer network is 1.4--2$\times$ cheaper on the hard channel (St-Catherine, WMMSE needs $\approx220$ iterations)
+        and on par on the easy one (Ericsson, $\approx60$--70 iterations); 40--1600$\times$ cheaper than the standard and SiPS counts.
+        The advantage comes from precision (3--9 bits vs.\ 13--15), not from fewer operations.
+  \item System level: with the precoder recomputed once per slot, compute energy is negligible against radiated power above a few watts;
+        bits per joule are then driven by the rate.
 \end{itemize}
 
 \section{Hardware mapping}
@@ -199,13 +252,18 @@ Pair transformer, $L=2$, $h=16$ & see Sec.~5 & 141\,k \\
         subcarriers streamed without draining the pipeline.
   \item Budget: 5G NR 100\,MHz at 30\,kHz: 3276 subcarriers per 0.5\,ms slot (1092 with $s=3$ interpolation)
         $\Rightarrow\approx 137$ cycles per subcarrier at 300\,MHz for one instance.
+  \item \texttt{fold} architecture ($S=8$ cycles per token, 2-layer ART-FPGA model, U280): placed and routed at 3.4\,ns (300\,MHz),
+        74.6\,k LUT (5.7\%), 110\,k FF, 410 DSP, 11 BRAM; RTL co-simulation bit-exact; 64 subcarriers every 8441 cycles
+        $\Rightarrow$ one instance serves one third of a 100\,MHz band, $\approx15$ instances per card.
+        RTL co-simulation exposed two Vitis HLS 2022.2 issues (interpolation-table bank partitioning, FIFO depth), fixed in the generator.
 \end{itemize}
 
 \section{Open questions}
 \begin{itemize}
-  \item Imperfect CSI: is $(\hat\Gm,\{\epsilon_k\})$ sufficient at $M=64$ (structured LMMSE error)?
-  \item High-SNR gap on unseen lab sites (0.2--0.9 bps/Hz at 30 dB): data, objective weighting, or expressivity?
-  \item Energy vs.\ Gram-domain WMMSE at equal precision; FPGA resources vs.\ throughput under the slot budget.
+  \item Energy of the full model (encoder + precoder + second pass), quantised end to end.
+  \item Per-antenna power constraints (optimum leaves $\mathrm{range}(\Hm^H)$): projection inside training vs.\ an antenna-wise head.
+  \item Error-variance input transfers poorly to lab sites (estimator variance computed with the 3GPP covariance).
+  \item Per-user rate control over the band (extension of Emery et al.): the structure $(\lambda,p)$ remains optimal for any Pareto point.
 \end{itemize}
 
 \end{document}
