@@ -336,6 +336,93 @@ def fig5():
     save(fig, "fig5_pas_adaptatif")
 
 
+# ---------------------------------------------------------------------------------------------------
+# fig6 : lancer de rayons (labo), depuis les pilotes -- debits ABSOLUS (equivalent de figE_raytracing,
+# 2026-11-25, qui etait en % du WMMSE CSI parfait). Source : data/pilotes_sites.json (meme jeu que fig1).
+# ---------------------------------------------------------------------------------------------------
+def fig6():
+    dense = _try_dense("pilotes_sites.json")
+    d = dense if (dense and "sets" in dense and "meta" in dense) else load("phase19", "pilot_refine.json")
+    meta = d["meta"]
+    sites = [("stecath", "St-Catherine"), ("decarie", "Décarie"), ("ericsson", "Ericsson")]
+    pilots_db = meta.get("pilots_db", [20])
+    pilots = [p for p in (0, 10, 20) if p in pilots_db] or sorted(pilots_db)
+    series = [("v2 + passe (transfert)", "notre modèle v0 (v2 + 2ᵉ passe)", BLUE),
+              ("LMMSE + WMMSE robuste 100 it.", "LMMSE + WMMSE robuste", PINK),
+              ("Wiener formule fermee + WMMSE 100 it.", "Wiener (retards) + WMMSE", ORANGE)]
+    snrs_all = meta["snrs_db"]
+    fig, axes = plt.subplots(2, 3, figsize=(11.5, 7.4), squeeze=False)
+    x = np.arange(len(pilots))
+    for r, snr_db in enumerate((20, 30)):
+        i = snrs_all.index(snr_db) if snr_db in snrs_all else len(snrs_all) - 1
+        for c, (site, label) in enumerate(sites):
+            ax = axes[r][c]
+            ref = d["sets"][site]["csi_parfait"]["WMMSE 300 it."][i]
+            for n, (key, lab, col) in enumerate(series):
+                y = [d["sets"][site][f"pilote{p}"][key][i] for p in pilots]
+                ax.bar(x + (n - 1) * 0.26, y, 0.24, color=col, label=lab)
+            ax.axhline(ref, color=MUTED, ls="--", lw=1.2,
+                       label="CSI parfait, WMMSE 300 it. (repère)" if (r, c) == (0, 0) else None)
+            ax.set_xticks(x)
+            ax.set_xticklabels([f"{p} dB" for p in pilots])
+            ax.set_title(f"{label} — {snr_db} dB", color=INK, fontsize=10)
+            if c == 0:
+                ax.set_ylabel("débit somme (bps/Hz)")
+            if r == 1:
+                ax.set_xlabel("pilote (dB)")
+    h, l = axes[0][0].get_legend_handles_labels()
+    fig.legend(h, l, loc="upper center", ncol=4, fontsize=8, bbox_to_anchor=(0.5, 1.0))
+    fig.suptitle("Canaux de lancer de rayons (labo), depuis les pilotes — débits absolus" +
+                 ("" if dense else " (JSON épars)"), color=INK, fontsize=11, y=1.05)
+    fig.tight_layout(rect=(0, 0, 1, 0.89))
+    save(fig, "fig6_lancer_de_rayons")
+
+
+# ---------------------------------------------------------------------------------------------------
+# fig7 : debit REEL de WMMSE selon le nombre d'iterations (equivalent de figC_wmmse_iters, 2026-11-25,
+# qui etait rapporte en % de notre precodeur). Source : data/wmmse_iters_m8k4.json, M=8 K=4, CSI parfait.
+# ---------------------------------------------------------------------------------------------------
+def fig7():
+    d = _try_dense("wmmse_iters_m8k4.json")
+    if not d:
+        print("!! wmmse_iters_m8k4.json absent, fig7 ignorée")
+        return
+    sites = [("umi", "UMi"), ("stecath", "St-Catherine"), ("decarie", "Décarie"), ("ericsson", "Ericsson")]
+    iters = d["meta"]["iters"]
+    fig, axes = plt.subplots(2, 4, figsize=(15.5, 7.2), squeeze=False)
+    for r, snr in enumerate((20, 30)):
+        for c, (site, label) in enumerate(sites):
+            ax = axes[r][c]
+            so = d[site]
+            y = so[f"rate_wmmse_{snr}dB"]
+            ax.plot(iters, y, color=ORANGE, marker="o", ms=3.5, lw=1.4,
+                     label="WMMSE (débit réel)" if (r, c) == (0, 0) else None)
+            ax.axhline(so[f"rate_base_{snr}dB"], color=BLUE, ls="--", lw=1.3,
+                       label="notre précodeur, base" if (r, c) == (0, 0) else None)
+            ax.axhline(so[f"rate_base_passe2_{snr}dB"], color=DKBLUE, ls="-", lw=1.3,
+                       label="base + 2ᵉ passe" if (r, c) == (0, 0) else None)
+            ax.axvspan(5, 30, color=GRID, alpha=0.4, lw=0, zorder=0)
+            ax.text((5 * 30) ** 0.5, 0.02, "plage pratique\n(5-30 it.)", transform=ax.get_xaxis_transform(),
+                    fontsize=6, color=MUTED, ha="center", va="bottom")
+            i300 = iters.index(300)
+            ax.annotate("convergé\n(référence)", (300, y[i300]), fontsize=6.5, color=ORANGE, xytext=(-4, 6),
+                        textcoords="offset points", ha="right")
+            ax.set_xscale("log")
+            ax.set_xticks([1, 5, 10, 30, 100, 300])
+            ax.set_xticklabels(["1", "5", "10", "30", "100", "300"])
+            ax.set_title(f"{label} — {snr} dB", color=INK, fontsize=10)
+            if r == 1:
+                ax.set_xlabel("itérations WMMSE")
+            if c == 0:
+                ax.set_ylabel("débit somme (bps/Hz)")
+    h, l = axes[0][0].get_legend_handles_labels()
+    fig.legend(h, l, loc="upper center", ncol=3, fontsize=8, bbox_to_anchor=(0.5, 1.0))
+    fig.suptitle("Débit réel de WMMSE selon le nombre d'itérations, M=8, K=4, CSI parfait",
+                 color=INK, fontsize=11, y=1.05)
+    fig.tight_layout(rect=(0, 0, 1, 0.88))
+    save(fig, "fig7_wmmse_iterations")
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     style(plt)
@@ -344,3 +431,5 @@ if __name__ == "__main__":
     fig3()
     fig4()
     fig5()
+    fig6()
+    fig7()
