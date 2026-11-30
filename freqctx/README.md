@@ -21,7 +21,7 @@ freqctx/
   hls/                   modèle quantifié -> référence entière -> C++ HLS (voir hls/README.md)
   tests/                 test_sanity, test_models (équivariance), test_env_repro (machines)
   results/<phase>/       un fichier par expérience : <expérience>.{json,png,pdf}
-  results/presentation/  figures de synthèse et architecture.pdf
+  results/presentation/<date>/  figures et texte de chaque point avec F. Leduc-Primeau (2026-11-25, 2026-12-01, ...)
   FINDINGS.md            journal : question -> chiffres -> verdict (retenu / négatif / écarté)
   docs/                  RESUME.md (point de reprise), architecture.html, make_architecture_pdf.py, TRI_DEPOT.md
   requirements.txt       versions exactes de l'environnement

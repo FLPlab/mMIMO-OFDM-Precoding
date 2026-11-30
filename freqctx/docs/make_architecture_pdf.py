@@ -1,5 +1,5 @@
 """PDF d'explication de l'architecture (pour F. Leduc-Primeau) : 3 pages, texte simple + schemas dessines
-avec matplotlib (pas de dependance en plus). Sortie : results/presentation/architecture.pdf
+avec matplotlib (pas de dependance en plus). Sortie : results/presentation/2026-11-25/architecture.pdf
 
     python docs/make_architecture_pdf.py
 """
@@ -13,7 +13,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.backends.backend_pdf import PdfPages  # noqa: E402
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch  # noqa: E402
 
-OUT = os.path.join(os.path.dirname(__file__), "..", "results", "presentation", "architecture.pdf")
+OUT = os.path.join(os.path.dirname(__file__), "..", "results", "presentation", "2026-11-25", "architecture.pdf")
 INK, MUTED, BLUE, ORANGE, AQUA, LIGHT = "#1f1f1e", "#6b6a63", "#2a78d6", "#eb6834", "#1baf7a", "#eef4fc"
 
 
