@@ -1874,6 +1874,14 @@ Même simulation de symboles que phase 14 (QAM Gray QPSK-256, démodulation dure
 Base v2 réentraînée à l'identique (80 000 pas, pilote U(0, 20), puissances réelles, même nombre total de tirages) sur UMi seul ; évaluée sans 2e passe, mêmes tirages que phase 19. Pilote 20 dB, 20 / 30 dB, mélange | UMi seul : UMi 17,50 / 25,69 | 17,52 / 25,75 ; UMa 17,72 / 25,89 | 17,73 / 25,96 ; RMa 17,66 / 25,81 | 17,66 / 25,86 ; St-Catherine 21,96 / 31,49 | 22,03 / 31,76 ; Décarie 22,71 / 33,11 | 22,79 / 33,24 ; Ericsson 24,24 / 34,50 | 24,34 / 34,95 (même constat à pilote 0 et 10 dB).
 - **Le mélange de scénarios 3GPP n'apporte rien de mesurable**, ni en 3GPP (±0,07) ni sur les sites (UMi seul légèrement au-dessus, +0,1 à +0,45 à 30 dB, une graine : le signal sûr est l'absence de perte). Même conclusion que pour le précodeur seul (UMa seul ≈ mélange) : ce qui compte est la couverture des situations, pas le nom du scénario.
 
+### Énergie en massif M = 64, K = 8 (`torch_port/energy_massive.py`, `results/stecath/energy_massive.json`)
+UMi, puissances réelles, CSI parfait, 64 tirages × 600 SC (mêmes tirages que la phase 13). Débits recontrôlés (RZF, WMMSE 30/300 it. = FINDINGS à 0,01 près ; R-WMMSE = WMMSE standard exactement). **R-WMMSE selon les itérations** : 20 dB : 5 → 32,12 ; 30 → 36,19 ; 100 → 38,54 ; 300 → 39,84 ; 1 000 → 40,52 ; 2 000 → 40,61 (notre précodeur : 40,62) ; 30 dB : 300 → 56,78 ; 2 000 → 59,85 (notre précodeur : 60,67, jamais atteint).
+- Bits pour perdre ≤ 1 % (K = 8, 20 dB) : 12 bits pour RZF et WMMSE.
+- MAC : RZF 35,9 k ; R-WMMSE 71 k (5 it.) à 2,17 M (300 it.) ; WMMSE standard 6,7 M à 400 M ; notre précodeur 3,03 M (64 paires).
+- Énergie (Moons v5, classiques à 16 bits) : RZF 0,052 µJ ; R-WMMSE 5 / 30 / 100 / 300 it. 0,11 / 0,40 / 1,23 / 3,58 µJ (~0,012 µJ par itération, soit ~24 µJ pour 2 000 it.) ; WMMSE standard 7,8 / 46 / 154 / 462 µJ. **Notre précodeur, NON quantifié** : 1,29 µJ à 8 bits uniformes (b + 1), 3,98 µJ à 16 bits.
+- **Lecture** : en massif, WMMSE converge très lentement ; pour égaler notre débit à 20 dB il lui faut ~2 000 itérations (~24 µJ), et à 30 dB il ne l'atteint jamais. **À débit égal, notre précodeur (même non quantifié, 8 bits) est ~18× moins cher que R-WMMSE à 20 dB**, et 2,8× moins cher que R-WMMSE 300 it., qui a déjà un débit plus faible. C'est le régime où l'avantage énergétique est le plus net (contrairement à K = 4 sur canal facile).
+- Réserves : notre modèle massif n'est pas quantifié par ART (8 bits supposés) ; classiques comptés à 16 bits (12 bits mesurés suffiraient, ~25 % d'énergie en moins) ; un scénario (UMi).
+
 ## Prochaine étape
 (1) 3 graines pour l'attention en fréquence D64. (2) Réduire le coût. (3) Bootstrap sur les tirages. (4) Faire le point avant d'aller plus loin (pilote 20 dB, vieillissement, M64).
 Cible principale ensuite (phases 2–3) : le régime pilote 10 dB, où il reste 2,7 à 5,9 bps/Hz après LMMSE.
