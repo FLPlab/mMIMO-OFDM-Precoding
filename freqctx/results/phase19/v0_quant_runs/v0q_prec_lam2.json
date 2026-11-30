@@ -1,0 +1,1502 @@
+{
+ "tag": "v0q_prec_lam2",
+ "stage": "prec",
+ "lambda": 2.0,
+ "steps": 20000,
+ "ft_steps": 5000,
+ "quantifie": [
+  "precoder",
+  "refine"
+ ],
+ "bits": {
+  "precoder.init.w": 5.0,
+  "precoder.init.a": 8.0,
+  "precoder.read.w": 6.0,
+  "precoder.read.a": 8.0,
+  "precoder.blocks.0.a.w": 2.0,
+  "precoder.blocks.0.a.a": 4.0,
+  "precoder.blocks.0.b.w": 2.0,
+  "precoder.blocks.0.b.a": 4.0,
+  "precoder.blocks.0.f1.w": 3.0,
+  "precoder.blocks.0.f1.a": 5.0,
+  "precoder.blocks.0.f2.w": 3.0,
+  "precoder.blocks.0.f2.a": 6.0,
+  "precoder.blocks.1.a.w": 2.0,
+  "precoder.blocks.1.a.a": 4.0,
+  "precoder.blocks.1.b.w": 2.0,
+  "precoder.blocks.1.b.a": 4.0,
+  "precoder.blocks.1.f1.w": 2.0,
+  "precoder.blocks.1.f1.a": 4.0,
+  "precoder.blocks.1.f2.w": 2.0,
+  "precoder.blocks.1.f2.a": 5.0,
+  "precoder.blocks.2.a.w": 1.0,
+  "precoder.blocks.2.a.a": 2.0,
+  "precoder.blocks.2.b.w": 1.0,
+  "precoder.blocks.2.b.a": 2.0,
+  "precoder.blocks.2.f1.w": 2.0,
+  "precoder.blocks.2.f1.a": 4.0,
+  "precoder.blocks.2.f2.w": 2.0,
+  "precoder.blocks.2.f2.a": 5.0,
+  "precoder.blocks.3.a.w": 2.0,
+  "precoder.blocks.3.a.a": 3.0,
+  "precoder.blocks.3.b.w": 2.0,
+  "precoder.blocks.3.b.a": 3.0,
+  "precoder.blocks.3.f1.w": 2.0,
+  "precoder.blocks.3.f1.a": 4.0,
+  "precoder.blocks.3.f2.w": 2.0,
+  "precoder.blocks.3.f2.a": 5.0,
+  "precoder.blocks.4.a.w": 2.0,
+  "precoder.blocks.4.a.a": 4.0,
+  "precoder.blocks.4.b.w": 2.0,
+  "precoder.blocks.4.b.a": 3.0,
+  "precoder.blocks.4.f1.w": 2.0,
+  "precoder.blocks.4.f1.a": 5.0,
+  "precoder.blocks.4.f2.w": 3.0,
+  "precoder.blocks.4.f2.a": 7.0,
+  "precoder.blocks.5.a.w": 3.0,
+  "precoder.blocks.5.a.a": 6.0,
+  "precoder.blocks.5.b.w": 2.0,
+  "precoder.blocks.5.b.a": 5.0,
+  "precoder.blocks.5.f1.w": 2.0,
+  "precoder.blocks.5.f1.a": 5.0,
+  "precoder.blocks.5.f2.w": 2.0,
+  "precoder.blocks.5.f2.a": 6.0,
+  "precoder.blocks.6.a.w": 4.0,
+  "precoder.blocks.6.a.a": 7.0,
+  "precoder.blocks.6.b.w": 3.0,
+  "precoder.blocks.6.b.a": 6.0,
+  "precoder.blocks.6.f1.w": 3.0,
+  "precoder.blocks.6.f1.a": 6.0,
+  "precoder.blocks.6.f2.w": 3.0,
+  "precoder.blocks.6.f2.a": 7.0,
+  "precoder.blocks.7.a.w": 3.0,
+  "precoder.blocks.7.a.a": 7.0,
+  "precoder.blocks.7.b.w": 3.0,
+  "precoder.blocks.7.b.a": 5.0,
+  "precoder.blocks.7.f1.w": 3.0,
+  "precoder.blocks.7.f1.a": 7.0,
+  "precoder.blocks.7.f2.w": 3.0,
+  "precoder.blocks.7.f2.a": 8.0,
+  "refine.init.w": 3.0,
+  "refine.init.a": 5.0,
+  "refine.read.w": 2.0,
+  "refine.read.a": 6.0,
+  "refine.blocks.0.a.w": 1.0,
+  "refine.blocks.0.a.a": 2.0,
+  "refine.blocks.0.b.w": 1.0,
+  "refine.blocks.0.b.a": 2.0,
+  "refine.blocks.0.f1.w": 1.0,
+  "refine.blocks.0.f1.a": 2.0,
+  "refine.blocks.0.f2.w": 1.0,
+  "refine.blocks.0.f2.a": 2.0,
+  "refine.blocks.1.a.w": 1.0,
+  "refine.blocks.1.a.a": 2.0,
+  "refine.blocks.1.b.w": 1.0,
+  "refine.blocks.1.b.a": 2.0,
+  "refine.blocks.1.f1.w": 1.0,
+  "refine.blocks.1.f1.a": 2.0,
+  "refine.blocks.1.f2.w": 1.0,
+  "refine.blocks.1.f2.a": 2.0,
+  "refine.blocks.2.a.w": 1.0,
+  "refine.blocks.2.a.a": 2.0,
+  "refine.blocks.2.b.w": 1.0,
+  "refine.blocks.2.b.a": 2.0,
+  "refine.blocks.2.f1.w": 1.0,
+  "refine.blocks.2.f1.a": 2.0,
+  "refine.blocks.2.f2.w": 1.0,
+  "refine.blocks.2.f2.a": 2.0,
+  "refine.blocks.3.a.w": 1.0,
+  "refine.blocks.3.a.a": 2.0,
+  "refine.blocks.3.b.w": 1.0,
+  "refine.blocks.3.b.a": 2.0,
+  "refine.blocks.3.f1.w": 1.0,
+  "refine.blocks.3.f1.a": 3.0,
+  "refine.blocks.3.f2.w": 1.0,
+  "refine.blocks.3.f2.a": 4.0,
+  "h": 8.0,
+  "c1": 8.0,
+  "p0_a": 4.0,
+  "p0_b": 5.0,
+  "p1_a": 4.0,
+  "p1_b": 5.0,
+  "p2_a": 2.0,
+  "p2_b": 3.0,
+  "p3_a": 3.0,
+  "p3_b": 4.0,
+  "p4_a": 3.0,
+  "p4_b": 4.0,
+  "p5_a": 5.0,
+  "p5_b": 6.0,
+  "p6_a": 6.0,
+  "p6_b": 7.0,
+  "p7_a": 6.0,
+  "p7_b": 6.0,
+  "w1n": 8.0,
+  "c2": 8.0,
+  "r0_a": 2.0,
+  "r0_b": 2.0,
+  "r1_a": 2.0,
+  "r1_b": 2.0,
+  "r2_a": 2.0,
+  "r2_b": 2.0,
+  "r3_a": 2.0,
+  "r3_b": 2.0
+ },
+ "history": [
+  {
+   "step": 2500,
+   "ratio_train": 0.9948433041572571,
+   "val_v0_20dB": 16.611244201660156,
+   "val_v0_30dB": 23.08869743347168,
+   "E_pJ_b+1": {
+    "enc": 303630400.0,
+    "base": 261289.53125,
+    "refine": 128416.671875
+   },
+   "pas_ignores": 0,
+   "time_s": 1077
+  },
+  {
+   "step": 5000,
+   "ratio_train": 0.9942187070846558,
+   "val_v0_20dB": 16.548913955688477,
+   "val_v0_30dB": 23.06312370300293,
+   "E_pJ_b+1": {
+    "enc": 303630400.0,
+    "base": 179601.703125,
+    "refine": 76779.4921875
+   },
+   "pas_ignores": 0,
+   "time_s": 2150
+  },
+  {
+   "step": 7500,
+   "ratio_train": 0.9944392442703247,
+   "val_v0_20dB": 16.58129119873047,
+   "val_v0_30dB": 23.0886287689209,
+   "E_pJ_b+1": {
+    "enc": 303630400.0,
+    "base": 152452.765625,
+    "refine": 39902.91796875
+   },
+   "pas_ignores": 0,
+   "time_s": 3083
+  },
+  {
+   "step": 10000,
+   "ratio_train": 0.9938093423843384,
+   "val_v0_20dB": 16.534875869750977,
+   "val_v0_30dB": 23.124439239501953,
+   "E_pJ_b+1": {
+    "enc": 303630400.0,
+    "base": 137669.75,
+    "refine": 27135.12890625
+   },
+   "pas_ignores": 0,
+   "time_s": 3871
+  },
+  {
+   "step": 12500,
+   "ratio_train": 0.9933416843414307,
+   "val_v0_20dB": 16.55699348449707,
+   "val_v0_30dB": 23.117938995361328,
+   "E_pJ_b+1": {
+    "enc": 303630400.0,
+    "base": 122517.0,
+    "refine": 26592.48828125
+   },
+   "pas_ignores": 0,
+   "time_s": 4658
+  },
+  {
+   "step": 15000,
+   "ratio_train": 0.9941567778587341,
+   "val_v0_20dB": 16.517101287841797,
+   "val_v0_30dB": 23.129335403442383,
+   "E_pJ_b+1": {
+    "enc": 303630400.0,
+    "base": 117310.921875,
+    "refine": 26124.205078125
+   },
+   "pas_ignores": 0,
+   "time_s": 5442
+  },
+  {
+   "step": 17500,
+   "ratio_train": 0.9931401014328003,
+   "val_v0_20dB": 16.53087043762207,
+   "val_v0_30dB": 23.11458969116211,
+   "E_pJ_b+1": {
+    "enc": 303630400.0,
+    "base": 112905.578125,
+    "refine": 26137.62890625
+   },
+   "pas_ignores": 0,
+   "time_s": 6224
+  },
+  {
+   "step": 20000,
+   "ratio_train": 0.9937731027603149,
+   "val_v0_20dB": 16.527809143066406,
+   "val_v0_30dB": 23.12130355834961,
+   "E_pJ_b+1": {
+    "enc": 303630400.0,
+    "base": 109313.6015625,
+    "refine": 26137.62890625
+   },
+   "pas_ignores": 0,
+   "time_s": 6996
+  },
+  {
+   "step": 22500,
+   "ratio_train": 0.994706392288208,
+   "val_v0_20dB": 16.55958366394043,
+   "val_v0_30dB": 23.184616088867188,
+   "E_pJ_b+1": {
+    "enc": 303630400.0,
+    "base": 108956.828125,
+    "refine": 26017.572265625
+   },
+   "pas_ignores": 0,
+   "time_s": 7431
+  },
+  {
+   "step": 25000,
+   "ratio_train": 0.9954960346221924,
+   "val_v0_20dB": 16.631168365478516,
+   "val_v0_30dB": 23.246614456176758,
+   "E_pJ_b+1": {
+    "enc": 303630400.0,
+    "base": 108956.828125,
+    "refine": 26017.572265625
+   },
+   "pas_ignores": 0,
+   "time_s": 7866
+  }
+ ],
+ "pas_ignores": 0,
+ "validation_umi_p10": {
+  "flottant": {
+   "v0": [
+    16.795774459838867,
+    23.46721839904785
+   ],
+   "v2": [
+    16.795774459838867,
+    23.4150447845459
+   ],
+   "v2+passe": [
+    16.801881790161133,
+    23.46721839904785
+   ]
+  },
+  "quantifie": {
+   "v0": [
+    16.631168365478516,
+    23.246614456176758
+   ],
+   "v2": [
+    16.631168365478516,
+    22.608726501464844
+   ],
+   "v2+passe": [
+    16.74517250061035,
+    23.246614456176758
+   ]
+  }
+ },
+ "E32_pJ": {
+  "enc": 303630400.0,
+  "base": 3281683.5,
+  "refine": 1663568.25
+ },
+ "eval": {
+  "umi": {
+   "pilote0": {
+    "flottant": {
+     "v0": [
+      15.498684883117676,
+      19.89859390258789
+     ],
+     "v2": [
+      15.498684883117676,
+      19.89067268371582
+     ],
+     "v2+passe": [
+      15.498944282531738,
+      19.89859390258789
+     ]
+    },
+    "quantifie": {
+     "v0": [
+      15.422524452209473,
+      19.79842758178711
+     ],
+     "v2": [
+      15.422524452209473,
+      19.625764846801758
+     ],
+     "v2+passe": [
+      15.466873168945312,
+      19.79842758178711
+     ]
+    }
+   },
+   "pilote10": {
+    "flottant": {
+     "v0": [
+      17.06499481201172,
+      23.861431121826172
+     ],
+     "v2": [
+      17.06499481201172,
+      23.817216873168945
+     ],
+     "v2+passe": [
+      17.071279525756836,
+      23.861431121826172
+     ]
+    },
+    "quantifie": {
+     "v0": [
+      16.90219497680664,
+      23.65012550354004
+     ],
+     "v2": [
+      16.90219497680664,
+      23.070297241210938
+     ],
+     "v2+passe": [
+      17.0150089263916,
+      23.65012550354004
+     ]
+    }
+   },
+   "pilote20": {
+    "flottant": {
+     "v0": [
+      17.50444793701172,
+      25.77779197692871
+     ],
+     "v2": [
+      17.50444793701172,
+      25.685148239135742
+     ],
+     "v2+passe": [
+      17.513816833496094,
+      25.77779197692871
+     ]
+    },
+    "quantifie": {
+     "v0": [
+      17.29177474975586,
+      25.38566780090332
+     ],
+     "v2": [
+      17.29177474975586,
+      24.367464065551758
+     ],
+     "v2+passe": [
+      17.443660736083984,
+      25.38566780090332
+     ]
+    }
+   }
+  },
+  "stecath": {
+   "pilote0": {
+    "flottant": {
+     "v0": [
+      20.454345703125,
+      26.350828170776367
+     ],
+     "v2": [
+      20.454345703125,
+      26.210378646850586
+     ],
+     "v2+passe": [
+      20.483318328857422,
+      26.350828170776367
+     ]
+    },
+    "quantifie": {
+     "v0": [
+      20.178504943847656,
+      26.007722854614258
+     ],
+     "v2": [
+      20.178504943847656,
+      25.115816116333008
+     ],
+     "v2+passe": [
+      20.400619506835938,
+      26.007722854614258
+     ]
+    }
+   },
+   "pilote10": {
+    "flottant": {
+     "v0": [
+      21.700273513793945,
+      30.405847549438477
+     ],
+     "v2": [
+      21.700273513793945,
+      30.11505126953125
+     ],
+     "v2+passe": [
+      21.750164031982422,
+      30.405847549438477
+     ]
+    },
+    "quantifie": {
+     "v0": [
+      21.263505935668945,
+      29.72899055480957
+     ],
+     "v2": [
+      21.263505935668945,
+      28.014223098754883
+     ],
+     "v2+passe": [
+      21.59815788269043,
+      29.72899055480957
+     ]
+    }
+   },
+   "pilote20": {
+    "flottant": {
+     "v0": [
+      21.95931625366211,
+      31.866655349731445
+     ],
+     "v2": [
+      21.95931625366211,
+      31.491474151611328
+     ],
+     "v2+passe": [
+      22.014463424682617,
+      31.866655349731445
+     ]
+    },
+    "quantifie": {
+     "v0": [
+      21.482261657714844,
+      30.984636306762695
+     ],
+     "v2": [
+      21.482261657714844,
+      28.84393882751465
+     ],
+     "v2+passe": [
+      21.846580505371094,
+      30.984636306762695
+     ]
+    }
+   }
+  },
+  "decarie": {
+   "pilote0": {
+    "flottant": {
+     "v0": [
+      21.569881439208984,
+      28.735557556152344
+     ],
+     "v2": [
+      21.569881439208984,
+      28.57809829711914
+     ],
+     "v2+passe": [
+      21.603281021118164,
+      28.735557556152344
+     ]
+    },
+    "quantifie": {
+     "v0": [
+      21.22621726989746,
+      28.326587677001953
+     ],
+     "v2": [
+      21.22621726989746,
+      27.3035945892334
+     ],
+     "v2+passe": [
+      21.45162582397461,
+      28.326587677001953
+     ]
+    }
+   },
+   "pilote10": {
+    "flottant": {
+     "v0": [
+      22.52155113220215,
+      32.258121490478516
+     ],
+     "v2": [
+      22.52155113220215,
+      31.973690032958984
+     ],
+     "v2+passe": [
+      22.569421768188477,
+      32.258121490478516
+     ]
+    },
+    "quantifie": {
+     "v0": [
+      22.046512603759766,
+      31.475631713867188
+     ],
+     "v2": [
+      22.046512603759766,
+      29.635696411132812
+     ],
+     "v2+passe": [
+      22.37226676940918,
+      31.475631713867188
+     ]
+    }
+   },
+   "pilote20": {
+    "flottant": {
+     "v0": [
+      22.70985984802246,
+      33.47133255004883
+     ],
+     "v2": [
+      22.70985984802246,
+      33.11012268066406
+     ],
+     "v2+passe": [
+      22.763504028320312,
+      33.47133255004883
+     ]
+    },
+    "quantifie": {
+     "v0": [
+      22.209136962890625,
+      32.481571197509766
+     ],
+     "v2": [
+      22.209136962890625,
+      30.248458862304688
+     ],
+     "v2+passe": [
+      22.564268112182617,
+      32.481571197509766
+     ]
+    }
+   }
+  },
+  "ericsson": {
+   "pilote0": {
+    "flottant": {
+     "v0": [
+      23.290468215942383,
+      30.60883903503418
+     ],
+     "v2": [
+      23.290468215942383,
+      30.35126304626465
+     ],
+     "v2+passe": [
+      23.341028213500977,
+      30.60883903503418
+     ]
+    },
+    "quantifie": {
+     "v0": [
+      22.818788528442383,
+      30.178667068481445
+     ],
+     "v2": [
+      22.818788528442383,
+      28.667295455932617
+     ],
+     "v2+passe": [
+      23.171934127807617,
+      30.178667068481445
+     ]
+    }
+   },
+   "pilote10": {
+    "flottant": {
+     "v0": [
+      24.060131072998047,
+      33.9109992980957
+     ],
+     "v2": [
+      24.060131072998047,
+      33.47570037841797
+     ],
+     "v2+passe": [
+      24.1265926361084,
+      33.9109992980957
+     ]
+    },
+    "quantifie": {
+     "v0": [
+      23.50583267211914,
+      33.05967330932617
+     ],
+     "v2": [
+      23.50583267211914,
+      30.676311492919922
+     ],
+     "v2+passe": [
+      23.953290939331055,
+      33.05967330932617
+     ]
+    }
+   },
+   "pilote20": {
+    "flottant": {
+     "v0": [
+      24.235559463500977,
+      35.00840377807617
+     ],
+     "v2": [
+      24.235559463500977,
+      34.50375747680664
+     ],
+     "v2+passe": [
+      24.303794860839844,
+      35.00840377807617
+     ]
+    },
+    "quantifie": {
+     "v0": [
+      23.66126251220703,
+      33.99110412597656
+     ],
+     "v2": [
+      23.66126251220703,
+      31.2476806640625
+     ],
+     "v2+passe": [
+      24.13356590270996,
+      33.99110412597656
+     ]
+    }
+   }
+  }
+ },
+ "E_pJ_fft": {
+  "b+1": {
+   "enc": 303630400.0,
+   "base": 108956.828125,
+   "refine": 26017.572265625
+  },
+  "b": {
+   "enc": 303630400.0,
+   "base": 74575.9765625,
+   "refine": 13421.6748046875
+  },
+  "32": {
+   "enc": 303630400.0,
+   "base": 3281683.5,
+   "refine": 1663568.25
+  }
+ },
+ "E_pJ_matrices": {
+  "b+1": {
+   "enc": 416630816.0,
+   "base": 108956.828125,
+   "refine": 26017.572265625
+  },
+  "b": {
+   "enc": 416630816.0,
+   "base": 74575.9765625,
+   "refine": 13421.6748046875
+  },
+  "32": {
+   "enc": 416630816.0,
+   "base": 3281683.5,
+   "refine": 1663568.25
+  }
+ },
+ "mac": {
+  "fft": {
+   "enc": 69979251.41755646,
+   "base": 730624.0,
+   "refine": 369664.0
+  },
+  "matrices": {
+   "enc": 98977536.0,
+   "base": 730624.0,
+   "refine": 369664.0
+  }
+ },
+ "counts": {
+  "enc": {
+   "estimator.embed": [
+    665856.0,
+    576.0,
+    39168.0,
+    [
+     "estimator.embed.w",
+     "estimator.embed.a"
+    ]
+   ],
+   "estimator.blocks.0.qkv": [
+    3760128.0,
+    3168.0,
+    117504.0,
+    [
+     "estimator.blocks.0.qkv.w",
+     "estimator.blocks.0.qkv.a"
+    ]
+   ],
+   "estimator.blocks.0.out": [
+    1253376.0,
+    1056.0,
+    39168.0,
+    [
+     "estimator.blocks.0.out.w",
+     "estimator.blocks.0.out.a"
+    ]
+   ],
+   "estimator.blocks.0.ffn1": [
+    2506752.0,
+    2112.0,
+    78336.0,
+    [
+     "estimator.blocks.0.ffn1.w",
+     "estimator.blocks.0.ffn1.a"
+    ]
+   ],
+   "estimator.blocks.0.ffn2": [
+    2506752.0,
+    2080.0,
+    39168.0,
+    [
+     "estimator.blocks.0.ffn2.w",
+     "estimator.blocks.0.ffn2.a"
+    ]
+   ],
+   "estimator.blocks.1.qkv": [
+    3760128.0,
+    3168.0,
+    117504.0,
+    [
+     "estimator.blocks.1.qkv.w",
+     "estimator.blocks.1.qkv.a"
+    ]
+   ],
+   "estimator.blocks.1.out": [
+    1253376.0,
+    1056.0,
+    39168.0,
+    [
+     "estimator.blocks.1.out.w",
+     "estimator.blocks.1.out.a"
+    ]
+   ],
+   "estimator.blocks.1.ffn1": [
+    2506752.0,
+    2112.0,
+    78336.0,
+    [
+     "estimator.blocks.1.ffn1.w",
+     "estimator.blocks.1.ffn1.a"
+    ]
+   ],
+   "estimator.blocks.1.ffn2": [
+    2506752.0,
+    2080.0,
+    39168.0,
+    [
+     "estimator.blocks.1.ffn2.w",
+     "estimator.blocks.1.ffn2.a"
+    ]
+   ],
+   "estimator.gain": [
+    235008.0,
+    198.0,
+    7344.0,
+    [
+     "estimator.gain.w",
+     "estimator.gain.a"
+    ]
+   ],
+   "prod.enc0.qk": [
+    11985408.0,
+    0.0,
+    749088.0,
+    [
+     "enc0_q",
+     "enc0_k"
+    ]
+   ],
+   "prod.enc0.av": [
+    11985408.0,
+    0.0,
+    39168.0,
+    [
+     "enc0_att",
+     "enc0_v"
+    ]
+   ],
+   "prod.enc1.qk": [
+    11985408.0,
+    0.0,
+    749088.0,
+    [
+     "enc1_q",
+     "enc1_k"
+    ]
+   ],
+   "prod.enc1.av": [
+    11985408.0,
+    0.0,
+    39168.0,
+    [
+     "enc1_att",
+     "enc1_v"
+    ]
+   ],
+   "prod.idft": [
+    161712.68351129288,
+    1224.0,
+    19584.0,
+    [
+     "idft",
+     "y"
+    ]
+   ],
+   "prod.dft": [
+    803522.7340451715,
+    1224.0,
+    39168.0,
+    [
+     "dft",
+     "ghat"
+    ]
+   ],
+   "prod.filtre": [
+    117504.0,
+    0.0,
+    19584.0,
+    [
+     "coef",
+     "g"
+    ]
+   ]
+  },
+  "base": {
+   "precoder.init": [
+    3584.0,
+    256.0,
+    512.0,
+    [
+     "precoder.init.w",
+     "precoder.init.a"
+    ]
+   ],
+   "precoder.blocks.0.a": [
+    17920.0,
+    1120.0,
+    512.0,
+    [
+     "precoder.blocks.0.a.w",
+     "precoder.blocks.0.a.a"
+    ]
+   ],
+   "precoder.blocks.0.b": [
+    17920.0,
+    1120.0,
+    512.0,
+    [
+     "precoder.blocks.0.b.w",
+     "precoder.blocks.0.b.a"
+    ]
+   ],
+   "precoder.blocks.0.f1": [
+    34304.0,
+    2176.0,
+    512.0,
+    [
+     "precoder.blocks.0.f1.w",
+     "precoder.blocks.0.f1.a"
+    ]
+   ],
+   "precoder.blocks.0.f2": [
+    16384.0,
+    1056.0,
+    512.0,
+    [
+     "precoder.blocks.0.f2.w",
+     "precoder.blocks.0.f2.a"
+    ]
+   ],
+   "precoder.blocks.1.a": [
+    17920.0,
+    1120.0,
+    512.0,
+    [
+     "precoder.blocks.1.a.w",
+     "precoder.blocks.1.a.a"
+    ]
+   ],
+   "precoder.blocks.1.b": [
+    17920.0,
+    1120.0,
+    512.0,
+    [
+     "precoder.blocks.1.b.w",
+     "precoder.blocks.1.b.a"
+    ]
+   ],
+   "precoder.blocks.1.f1": [
+    34304.0,
+    2176.0,
+    512.0,
+    [
+     "precoder.blocks.1.f1.w",
+     "precoder.blocks.1.f1.a"
+    ]
+   ],
+   "precoder.blocks.1.f2": [
+    16384.0,
+    1056.0,
+    512.0,
+    [
+     "precoder.blocks.1.f2.w",
+     "precoder.blocks.1.f2.a"
+    ]
+   ],
+   "precoder.blocks.2.a": [
+    17920.0,
+    1120.0,
+    512.0,
+    [
+     "precoder.blocks.2.a.w",
+     "precoder.blocks.2.a.a"
+    ]
+   ],
+   "precoder.blocks.2.b": [
+    17920.0,
+    1120.0,
+    512.0,
+    [
+     "precoder.blocks.2.b.w",
+     "precoder.blocks.2.b.a"
+    ]
+   ],
+   "precoder.blocks.2.f1": [
+    34304.0,
+    2176.0,
+    512.0,
+    [
+     "precoder.blocks.2.f1.w",
+     "precoder.blocks.2.f1.a"
+    ]
+   ],
+   "precoder.blocks.2.f2": [
+    16384.0,
+    1056.0,
+    512.0,
+    [
+     "precoder.blocks.2.f2.w",
+     "precoder.blocks.2.f2.a"
+    ]
+   ],
+   "precoder.blocks.3.a": [
+    17920.0,
+    1120.0,
+    512.0,
+    [
+     "precoder.blocks.3.a.w",
+     "precoder.blocks.3.a.a"
+    ]
+   ],
+   "precoder.blocks.3.b": [
+    17920.0,
+    1120.0,
+    512.0,
+    [
+     "precoder.blocks.3.b.w",
+     "precoder.blocks.3.b.a"
+    ]
+   ],
+   "precoder.blocks.3.f1": [
+    34304.0,
+    2176.0,
+    512.0,
+    [
+     "precoder.blocks.3.f1.w",
+     "precoder.blocks.3.f1.a"
+    ]
+   ],
+   "precoder.blocks.3.f2": [
+    16384.0,
+    1056.0,
+    512.0,
+    [
+     "precoder.blocks.3.f2.w",
+     "precoder.blocks.3.f2.a"
+    ]
+   ],
+   "precoder.blocks.4.a": [
+    17920.0,
+    1120.0,
+    512.0,
+    [
+     "precoder.blocks.4.a.w",
+     "precoder.blocks.4.a.a"
+    ]
+   ],
+   "precoder.blocks.4.b": [
+    17920.0,
+    1120.0,
+    512.0,
+    [
+     "precoder.blocks.4.b.w",
+     "precoder.blocks.4.b.a"
+    ]
+   ],
+   "precoder.blocks.4.f1": [
+    34304.0,
+    2176.0,
+    512.0,
+    [
+     "precoder.blocks.4.f1.w",
+     "precoder.blocks.4.f1.a"
+    ]
+   ],
+   "precoder.blocks.4.f2": [
+    16384.0,
+    1056.0,
+    512.0,
+    [
+     "precoder.blocks.4.f2.w",
+     "precoder.blocks.4.f2.a"
+    ]
+   ],
+   "precoder.blocks.5.a": [
+    17920.0,
+    1120.0,
+    512.0,
+    [
+     "precoder.blocks.5.a.w",
+     "precoder.blocks.5.a.a"
+    ]
+   ],
+   "precoder.blocks.5.b": [
+    17920.0,
+    1120.0,
+    512.0,
+    [
+     "precoder.blocks.5.b.w",
+     "precoder.blocks.5.b.a"
+    ]
+   ],
+   "precoder.blocks.5.f1": [
+    34304.0,
+    2176.0,
+    512.0,
+    [
+     "precoder.blocks.5.f1.w",
+     "precoder.blocks.5.f1.a"
+    ]
+   ],
+   "precoder.blocks.5.f2": [
+    16384.0,
+    1056.0,
+    512.0,
+    [
+     "precoder.blocks.5.f2.w",
+     "precoder.blocks.5.f2.a"
+    ]
+   ],
+   "precoder.blocks.6.a": [
+    17920.0,
+    1120.0,
+    512.0,
+    [
+     "precoder.blocks.6.a.w",
+     "precoder.blocks.6.a.a"
+    ]
+   ],
+   "precoder.blocks.6.b": [
+    17920.0,
+    1120.0,
+    512.0,
+    [
+     "precoder.blocks.6.b.w",
+     "precoder.blocks.6.b.a"
+    ]
+   ],
+   "precoder.blocks.6.f1": [
+    34304.0,
+    2176.0,
+    512.0,
+    [
+     "precoder.blocks.6.f1.w",
+     "precoder.blocks.6.f1.a"
+    ]
+   ],
+   "precoder.blocks.6.f2": [
+    16384.0,
+    1056.0,
+    512.0,
+    [
+     "precoder.blocks.6.f2.w",
+     "precoder.blocks.6.f2.a"
+    ]
+   ],
+   "precoder.blocks.7.a": [
+    17920.0,
+    1120.0,
+    512.0,
+    [
+     "precoder.blocks.7.a.w",
+     "precoder.blocks.7.a.a"
+    ]
+   ],
+   "precoder.blocks.7.b": [
+    17920.0,
+    1120.0,
+    512.0,
+    [
+     "precoder.blocks.7.b.w",
+     "precoder.blocks.7.b.a"
+    ]
+   ],
+   "precoder.blocks.7.f1": [
+    34304.0,
+    2176.0,
+    512.0,
+    [
+     "precoder.blocks.7.f1.w",
+     "precoder.blocks.7.f1.a"
+    ]
+   ],
+   "precoder.blocks.7.f2": [
+    16384.0,
+    1056.0,
+    512.0,
+    [
+     "precoder.blocks.7.f2.w",
+     "precoder.blocks.7.f2.a"
+    ]
+   ],
+   "precoder.read": [
+    1024.0,
+    66.0,
+    32.0,
+    [
+     "precoder.read.w",
+     "precoder.read.a"
+    ]
+   ],
+   "prod.G": [
+    512.0,
+    0.0,
+    32.0,
+    [
+     "h",
+     "h"
+    ]
+   ],
+   "prod.W1": [
+    512.0,
+    0.0,
+    64.0,
+    [
+     "c1",
+     "h"
+    ]
+   ],
+   "prod.p0": [
+    4096.0,
+    0.0,
+    512.0,
+    [
+     "p0_a",
+     "p0_b"
+    ]
+   ],
+   "prod.p1": [
+    4096.0,
+    0.0,
+    512.0,
+    [
+     "p1_a",
+     "p1_b"
+    ]
+   ],
+   "prod.p2": [
+    4096.0,
+    0.0,
+    512.0,
+    [
+     "p2_a",
+     "p2_b"
+    ]
+   ],
+   "prod.p3": [
+    4096.0,
+    0.0,
+    512.0,
+    [
+     "p3_a",
+     "p3_b"
+    ]
+   ],
+   "prod.p4": [
+    4096.0,
+    0.0,
+    512.0,
+    [
+     "p4_a",
+     "p4_b"
+    ]
+   ],
+   "prod.p5": [
+    4096.0,
+    0.0,
+    512.0,
+    [
+     "p5_a",
+     "p5_b"
+    ]
+   ],
+   "prod.p6": [
+    4096.0,
+    0.0,
+    512.0,
+    [
+     "p6_a",
+     "p6_b"
+    ]
+   ],
+   "prod.p7": [
+    4096.0,
+    0.0,
+    512.0,
+    [
+     "p7_a",
+     "p7_b"
+    ]
+   ]
+  },
+  "refine": {
+   "refine.init": [
+    5120.0,
+    352.0,
+    512.0,
+    [
+     "refine.init.w",
+     "refine.init.a"
+    ]
+   ],
+   "refine.blocks.0.a": [
+    17920.0,
+    1120.0,
+    512.0,
+    [
+     "refine.blocks.0.a.w",
+     "refine.blocks.0.a.a"
+    ]
+   ],
+   "refine.blocks.0.b": [
+    17920.0,
+    1120.0,
+    512.0,
+    [
+     "refine.blocks.0.b.w",
+     "refine.blocks.0.b.a"
+    ]
+   ],
+   "refine.blocks.0.f1": [
+    34304.0,
+    2176.0,
+    512.0,
+    [
+     "refine.blocks.0.f1.w",
+     "refine.blocks.0.f1.a"
+    ]
+   ],
+   "refine.blocks.0.f2": [
+    16384.0,
+    1056.0,
+    512.0,
+    [
+     "refine.blocks.0.f2.w",
+     "refine.blocks.0.f2.a"
+    ]
+   ],
+   "refine.blocks.1.a": [
+    17920.0,
+    1120.0,
+    512.0,
+    [
+     "refine.blocks.1.a.w",
+     "refine.blocks.1.a.a"
+    ]
+   ],
+   "refine.blocks.1.b": [
+    17920.0,
+    1120.0,
+    512.0,
+    [
+     "refine.blocks.1.b.w",
+     "refine.blocks.1.b.a"
+    ]
+   ],
+   "refine.blocks.1.f1": [
+    34304.0,
+    2176.0,
+    512.0,
+    [
+     "refine.blocks.1.f1.w",
+     "refine.blocks.1.f1.a"
+    ]
+   ],
+   "refine.blocks.1.f2": [
+    16384.0,
+    1056.0,
+    512.0,
+    [
+     "refine.blocks.1.f2.w",
+     "refine.blocks.1.f2.a"
+    ]
+   ],
+   "refine.blocks.2.a": [
+    17920.0,
+    1120.0,
+    512.0,
+    [
+     "refine.blocks.2.a.w",
+     "refine.blocks.2.a.a"
+    ]
+   ],
+   "refine.blocks.2.b": [
+    17920.0,
+    1120.0,
+    512.0,
+    [
+     "refine.blocks.2.b.w",
+     "refine.blocks.2.b.a"
+    ]
+   ],
+   "refine.blocks.2.f1": [
+    34304.0,
+    2176.0,
+    512.0,
+    [
+     "refine.blocks.2.f1.w",
+     "refine.blocks.2.f1.a"
+    ]
+   ],
+   "refine.blocks.2.f2": [
+    16384.0,
+    1056.0,
+    512.0,
+    [
+     "refine.blocks.2.f2.w",
+     "refine.blocks.2.f2.a"
+    ]
+   ],
+   "refine.blocks.3.a": [
+    17920.0,
+    1120.0,
+    512.0,
+    [
+     "refine.blocks.3.a.w",
+     "refine.blocks.3.a.a"
+    ]
+   ],
+   "refine.blocks.3.b": [
+    17920.0,
+    1120.0,
+    512.0,
+    [
+     "refine.blocks.3.b.w",
+     "refine.blocks.3.b.a"
+    ]
+   ],
+   "refine.blocks.3.f1": [
+    34304.0,
+    2176.0,
+    512.0,
+    [
+     "refine.blocks.3.f1.w",
+     "refine.blocks.3.f1.a"
+    ]
+   ],
+   "refine.blocks.3.f2": [
+    16384.0,
+    1056.0,
+    512.0,
+    [
+     "refine.blocks.3.f2.w",
+     "refine.blocks.3.f2.a"
+    ]
+   ],
+   "refine.read": [
+    1024.0,
+    66.0,
+    32.0,
+    [
+     "refine.read.w",
+     "refine.read.a"
+    ]
+   ],
+   "prod.E": [
+    512.0,
+    0.0,
+    32.0,
+    [
+     "w1n",
+     "h"
+    ]
+   ],
+   "prod.W2": [
+    512.0,
+    0.0,
+    64.0,
+    [
+     "c2",
+     "h"
+    ]
+   ],
+   "prod.r0": [
+    4096.0,
+    0.0,
+    512.0,
+    [
+     "r0_a",
+     "r0_b"
+    ]
+   ],
+   "prod.r1": [
+    4096.0,
+    0.0,
+    512.0,
+    [
+     "r1_a",
+     "r1_b"
+    ]
+   ],
+   "prod.r2": [
+    4096.0,
+    0.0,
+    512.0,
+    [
+     "r2_a",
+     "r2_b"
+    ]
+   ],
+   "prod.r3": [
+    4096.0,
+    0.0,
+    512.0,
+    [
+     "r3_a",
+     "r3_b"
+    ]
+   ]
+  }
+ }
+}

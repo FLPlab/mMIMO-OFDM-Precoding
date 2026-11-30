@@ -1,0 +1,1717 @@
+{
+ "meta": {
+  "note": "Synthese : debit et energie de la v0 quantifiee (torch_port/art_v0.py) contre LMMSE + WMMSE robuste",
+  "runs": {
+   "precodeur+passe quantifies (encodeur flottant)": "v0q_prec_lam2",
+   "tout quantifie": "v0q_all_lam2"
+  },
+  "convention_bits": "b+1 bits signes pour nos quantificateurs LSQ ; b bits signe compris (classiques)",
+  "snrs_db": [
+   20,
+   30
+  ],
+  "pilots_db": [
+   0,
+   10,
+   20
+  ],
+  "drops": 192
+ },
+ "controle_portage_flottant_moins_keras": {
+  "umi": {
+   "pilote0": [
+    -3.0517578125e-05,
+    -2.288818359375e-05
+   ],
+   "pilote10": [
+    -7.62939453125e-06,
+    7.62939453125e-06
+   ],
+   "pilote20": [
+    -1.33514404296875e-05,
+    -9.72747802734375e-05
+   ]
+  },
+  "stecath": {
+   "pilote0": [
+    2.09808349609375e-05,
+    -7.62939453125e-06
+   ],
+   "pilote10": [
+    -4.38690185546875e-05,
+    -4.57763671875e-05
+   ],
+   "pilote20": [
+    -7.62939453125e-05,
+    -3.814697265625e-06
+   ]
+  },
+  "decarie": {
+   "pilote0": [
+    -5.7220458984375e-06,
+    2.09808349609375e-05
+   ],
+   "pilote10": [
+    -1.9073486328125e-06,
+    1.1444091796875e-05
+   ],
+   "pilote20": [
+    1.1444091796875e-05,
+    -2.288818359375e-05
+   ]
+  },
+  "ericsson": {
+   "pilote0": [
+    0.0001125335693359375,
+    -6.866455078125e-05
+   ],
+   "pilote10": [
+    -2.86102294921875e-05,
+    7.62939453125e-05
+   ],
+   "pilote20": [
+    -8.0108642578125e-05,
+    4.57763671875e-05
+   ]
+  }
+ },
+ "debit_bps_Hz_[20dB,30dB]": {
+  "umi": {
+   "pilote0": {
+    "v0 flottant": [
+     15.498684883117676,
+     19.89859390258789
+    ],
+    "v0 precodeur+passe quantifies (encodeur flottant)": [
+     15.422524452209473,
+     19.79842758178711
+    ],
+    "v0 tout quantifie": [
+     15.439538955688477,
+     19.817684173583984
+    ],
+    "LMMSE + RZF": [
+     7.786464214324951,
+     9.398569107055664
+    ],
+    "LMMSE + WMMSE robuste 10 it.": [
+     13.571887016296387,
+     16.574438095092773
+    ],
+    "LMMSE + WMMSE robuste 100 it.": [
+     13.941363334655762,
+     16.92273712158203
+    ]
+   },
+   "pilote10": {
+    "v0 flottant": [
+     17.06499481201172,
+     23.861431121826172
+    ],
+    "v0 precodeur+passe quantifies (encodeur flottant)": [
+     16.90219497680664,
+     23.65012550354004
+    ],
+    "v0 tout quantifie": [
+     16.87359046936035,
+     23.519372940063477
+    ],
+    "LMMSE + RZF": [
+     9.822526931762695,
+     12.342849731445312
+    ],
+    "LMMSE + WMMSE robuste 10 it.": [
+     15.217479705810547,
+     19.757320404052734
+    ],
+    "LMMSE + WMMSE robuste 100 it.": [
+     16.21686553955078,
+     21.3658390045166
+    ]
+   },
+   "pilote20": {
+    "v0 flottant": [
+     17.50444793701172,
+     25.77779197692871
+    ],
+    "v0 precodeur+passe quantifies (encodeur flottant)": [
+     17.29177474975586,
+     25.38566780090332
+    ],
+    "v0 tout quantifie": [
+     17.240901947021484,
+     25.02312469482422
+    ],
+    "LMMSE + RZF": [
+     11.08268928527832,
+     14.98977279663086
+    ],
+    "LMMSE + WMMSE robuste 10 it.": [
+     15.926488876342773,
+     21.317420959472656
+    ],
+    "LMMSE + WMMSE robuste 100 it.": [
+     17.238859176635742,
+     24.123579025268555
+    ]
+   }
+  },
+  "stecath": {
+   "pilote0": {
+    "v0 flottant": [
+     20.454345703125,
+     26.350828170776367
+    ],
+    "v0 precodeur+passe quantifies (encodeur flottant)": [
+     20.178504943847656,
+     26.007722854614258
+    ],
+    "v0 tout quantifie": [
+     20.19485092163086,
+     26.068387985229492
+    ],
+    "LMMSE + RZF": [
+     11.117241859436035,
+     12.986680030822754
+    ],
+    "LMMSE + WMMSE robuste 10 it.": [
+     16.75873374938965,
+     19.210235595703125
+    ],
+    "LMMSE + WMMSE robuste 100 it.": [
+     17.118040084838867,
+     19.78801155090332
+    ]
+   },
+   "pilote10": {
+    "v0 flottant": [
+     21.700273513793945,
+     30.405847549438477
+    ],
+    "v0 precodeur+passe quantifies (encodeur flottant)": [
+     21.263505935668945,
+     29.72899055480957
+    ],
+    "v0 tout quantifie": [
+     21.307313919067383,
+     29.701526641845703
+    ],
+    "LMMSE + RZF": [
+     14.109947204589844,
+     17.827627182006836
+    ],
+    "LMMSE + WMMSE robuste 10 it.": [
+     19.510540008544922,
+     23.893468856811523
+    ],
+    "LMMSE + WMMSE robuste 100 it.": [
+     20.260292053222656,
+     25.717872619628906
+    ]
+   },
+   "pilote20": {
+    "v0 flottant": [
+     21.95931625366211,
+     31.866655349731445
+    ],
+    "v0 precodeur+passe quantifies (encodeur flottant)": [
+     21.482261657714844,
+     30.984636306762695
+    ],
+    "v0 tout quantifie": [
+     21.50664520263672,
+     30.746511459350586
+    ],
+    "LMMSE + RZF": [
+     15.705256462097168,
+     22.09311866760254
+    ],
+    "LMMSE + WMMSE robuste 10 it.": [
+     20.747196197509766,
+     27.16399574279785
+    ],
+    "LMMSE + WMMSE robuste 100 it.": [
+     21.662033081054688,
+     30.029020309448242
+    ]
+   }
+  },
+  "decarie": {
+   "pilote0": {
+    "v0 flottant": [
+     21.569881439208984,
+     28.735557556152344
+    ],
+    "v0 precodeur+passe quantifies (encodeur flottant)": [
+     21.22621726989746,
+     28.326587677001953
+    ],
+    "v0 tout quantifie": [
+     21.308494567871094,
+     28.391773223876953
+    ],
+    "LMMSE + RZF": [
+     12.997376441955566,
+     16.011098861694336
+    ],
+    "LMMSE + WMMSE robuste 10 it.": [
+     17.377134323120117,
+     20.24846649169922
+    ],
+    "LMMSE + WMMSE robuste 100 it.": [
+     17.808494567871094,
+     20.869192123413086
+    ]
+   },
+   "pilote10": {
+    "v0 flottant": [
+     22.52155113220215,
+     32.258121490478516
+    ],
+    "v0 precodeur+passe quantifies (encodeur flottant)": [
+     22.046512603759766,
+     31.475631713867188
+    ],
+    "v0 tout quantifie": [
+     22.134782791137695,
+     31.483552932739258
+    ],
+    "LMMSE + RZF": [
+     15.952618598937988,
+     21.248437881469727
+    ],
+    "LMMSE + WMMSE robuste 10 it.": [
+     20.017702102661133,
+     25.073102951049805
+    ],
+    "LMMSE + WMMSE robuste 100 it.": [
+     20.94011878967285,
+     26.933420181274414
+    ]
+   },
+   "pilote20": {
+    "v0 flottant": [
+     22.70985984802246,
+     33.47133255004883
+    ],
+    "v0 precodeur+passe quantifies (encodeur flottant)": [
+     22.209136962890625,
+     32.481571197509766
+    ],
+    "v0 tout quantifie": [
+     22.264610290527344,
+     32.27586364746094
+    ],
+    "LMMSE + RZF": [
+     17.530174255371094,
+     25.6676025390625
+    ],
+    "LMMSE + WMMSE robuste 10 it.": [
+     21.23247718811035,
+     28.570470809936523
+    ],
+    "LMMSE + WMMSE robuste 100 it.": [
+     22.36617660522461,
+     31.189611434936523
+    ]
+   }
+  },
+  "ericsson": {
+   "pilote0": {
+    "v0 flottant": [
+     23.290468215942383,
+     30.60883903503418
+    ],
+    "v0 precodeur+passe quantifies (encodeur flottant)": [
+     22.818788528442383,
+     30.178667068481445
+    ],
+    "v0 tout quantifie": [
+     22.87652015686035,
+     30.235370635986328
+    ],
+    "LMMSE + RZF": [
+     15.555551528930664,
+     18.3513240814209
+    ],
+    "LMMSE + WMMSE robuste 10 it.": [
+     18.460411071777344,
+     20.842222213745117
+    ],
+    "LMMSE + WMMSE robuste 100 it.": [
+     18.879697799682617,
+     21.36917495727539
+    ]
+   },
+   "pilote10": {
+    "v0 flottant": [
+     24.060131072998047,
+     33.9109992980957
+    ],
+    "v0 precodeur+passe quantifies (encodeur flottant)": [
+     23.50583267211914,
+     33.05967330932617
+    ],
+    "v0 tout quantifie": [
+     23.543428421020508,
+     33.11069869995117
+    ],
+    "LMMSE + RZF": [
+     18.95670509338379,
+     24.642742156982422
+    ],
+    "LMMSE + WMMSE robuste 10 it.": [
+     21.638120651245117,
+     26.703258514404297
+    ],
+    "LMMSE + WMMSE robuste 100 it.": [
+     22.36777114868164,
+     27.995460510253906
+    ]
+   },
+   "pilote20": {
+    "v0 flottant": [
+     24.235559463500977,
+     35.00840377807617
+    ],
+    "v0 precodeur+passe quantifies (encodeur flottant)": [
+     23.66126251220703,
+     33.99110412597656
+    ],
+    "v0 tout quantifie": [
+     23.663053512573242,
+     33.78425216674805
+    ],
+    "LMMSE + RZF": [
+     20.62528419494629,
+     29.75071144104004
+    ],
+    "LMMSE + WMMSE robuste 10 it.": [
+     23.030101776123047,
+     31.206172943115234
+    ],
+    "LMMSE + WMMSE robuste 100 it.": [
+     23.906126022338867,
+     32.98627853393555
+    ]
+   }
+  }
+ },
+ "energie_v0": {
+  "precodeur+passe quantifies (encodeur flottant)": {
+   "b+1": {
+    "encodeur_par_bande_uJ": 303.6303982473112,
+    "encodeur_par_SC_uJ": 0.4961281017112928,
+    "precodeur_v2_par_SC_uJ": 0.11415279217486504,
+    "passe_par_SC_uJ": 0.026741412735852985,
+    "v0_par_SC_uJ_snr<=20": 0.6102808938861578,
+    "v0_par_SC_uJ_snr>20": 0.6370223066220108
+   },
+   "b (convention du labo)": {
+    "encodeur_par_bande_uJ": 303.6303982473112,
+    "encodeur_par_SC_uJ": 0.4961281017112928,
+    "precodeur_v2_par_SC_uJ": 0.07883850015926819,
+    "passe_par_SC_uJ": 0.01391824037399407,
+    "v0_par_SC_uJ_snr<=20": 0.574966601870561,
+    "v0_par_SC_uJ_snr>20": 0.5888848422445551
+   },
+   "32 bits": {
+    "encodeur_par_bande_uJ": 303.6303982473112,
+    "encodeur_par_SC_uJ": 0.4961281017112928,
+    "precodeur_v2_par_SC_uJ": 3.2816837656480935,
+    "passe_par_SC_uJ": 1.6635681147125705,
+    "v0_par_SC_uJ_snr<=20": 3.7778118673593863,
+    "v0_par_SC_uJ_snr>20": 5.441379982071957
+   },
+   "bits_moyens_b+1": {
+    "encodeur": {
+     "poids": null,
+     "activations": null,
+     "operandes_produits": null
+    },
+    "precodeur_v2": {
+     "poids": 3.5294117647058822,
+     "activations": 6.117647058823529,
+     "operandes_produits": 5.944444444444445
+    },
+    "passe": {
+     "poids": 2.166666666666667,
+     "activations": 3.5555555555555554,
+     "operandes_produits": 4.2
+    }
+   },
+   "MAC_par_SC": {
+    "encodeur_fft": 114345.18205483083,
+    "encodeur_matrices": 161728.0,
+    "precodeur_v2": 730624.0,
+    "passe": 369664.0
+   },
+   "encodeur_matrices_par_SC_uJ_b+1": 0.6807693071895424
+  },
+  "tout quantifie": {
+   "b+1": {
+    "encodeur_par_bande_uJ": 10.397347854235917,
+    "encodeur_par_SC_uJ": 0.01698913048077764,
+    "precodeur_v2_par_SC_uJ": 0.13385777394555112,
+    "passe_par_SC_uJ": 0.027408430461505463,
+    "v0_par_SC_uJ_snr<=20": 0.15084690442632875,
+    "v0_par_SC_uJ_snr>20": 0.1782553348878342
+   },
+   "b (convention du labo)": {
+    "encodeur_par_bande_uJ": 7.155131474836548,
+    "encodeur_par_SC_uJ": 0.011691391298752529,
+    "precodeur_v2_par_SC_uJ": 0.09558889284150315,
+    "passe_par_SC_uJ": 0.014504659163223823,
+    "v0_par_SC_uJ_snr<=20": 0.10728028414025569,
+    "v0_par_SC_uJ_snr>20": 0.12178494330347951
+   },
+   "32 bits": {
+    "encodeur_par_bande_uJ": 303.6303982473112,
+    "encodeur_par_SC_uJ": 0.4961281017112928,
+    "precodeur_v2_par_SC_uJ": 3.2816837656480935,
+    "passe_par_SC_uJ": 1.6635681147125705,
+    "v0_par_SC_uJ_snr<=20": 3.7778118673593863,
+    "v0_par_SC_uJ_snr>20": 5.441379982071957
+   },
+   "bits_moyens_b+1": {
+    "encodeur": {
+     "poids": 5.3,
+     "activations": 7.4,
+     "operandes_produits": 5.75,
+     "IDFT_DFT_constantes": [
+      9.0,
+      8.0
+     ]
+    },
+    "precodeur_v2": {
+     "poids": 4.0588235294117645,
+     "activations": 6.588235294117647,
+     "operandes_produits": 6.333333333333333
+    },
+    "passe": {
+     "poids": 2.2222222222222223,
+     "activations": 3.611111111111111,
+     "operandes_produits": 4.2
+    }
+   },
+   "MAC_par_SC": {
+    "encodeur_fft": 114345.18205483083,
+    "encodeur_matrices": 161728.0,
+    "precodeur_v2": 730624.0,
+    "passe": 369664.0
+   },
+   "encodeur_matrices_par_SC_uJ_b+1": 0.033047418300653594
+  }
+ },
+ "energie_classiques_par_SC_uJ": {
+  "11 bits": {
+   "I=0": {
+    "LMMSE": 0.011231524201036321,
+    "LMMSE_retards_borne_basse": 0.001105984752526682,
+    "WMMSE_gram": 0.001452726818608326,
+    "WMMSE_standard": 0.001452726818608326,
+    "MAC_LMMSE": 19584,
+    "MAC_WMMSE_gram": 1394,
+    "MAC_WMMSE_standard": 1394
+   },
+   "I=1": {
+    "LMMSE": 0.011231524201036321,
+    "LMMSE_retards_borne_basse": 0.001105984752526682,
+    "WMMSE_gram": 0.002701554199269499,
+    "WMMSE_standard": 0.005837627220925187,
+    "MAC_LMMSE": 19584,
+    "MAC_WMMSE_gram": 2466,
+    "MAC_WMMSE_standard": 6532
+   },
+   "I=2": {
+    "LMMSE": 0.011231524201036321,
+    "LMMSE_retards_borne_basse": 0.001105984752526682,
+    "WMMSE_gram": 0.003972111038043229,
+    "WMMSE_standard": 0.010222527623242047,
+    "MAC_LMMSE": 19584,
+    "MAC_WMMSE_gram": 3578,
+    "MAC_WMMSE_standard": 11670
+   },
+   "I=3": {
+    "LMMSE": 0.011231524201036321,
+    "LMMSE_retards_borne_basse": 0.001105984752526682,
+    "WMMSE_gram": 0.005242667876816958,
+    "WMMSE_standard": 0.014607428025558906,
+    "MAC_LMMSE": 19584,
+    "MAC_WMMSE_gram": 4690,
+    "MAC_WMMSE_standard": 16808
+   },
+   "I=5": {
+    "LMMSE": 0.011231524201036321,
+    "LMMSE_retards_borne_basse": 0.001105984752526682,
+    "WMMSE_gram": 0.007783781554364417,
+    "WMMSE_standard": 0.023377228830192626,
+    "MAC_LMMSE": 19584,
+    "MAC_WMMSE_gram": 6914,
+    "MAC_WMMSE_standard": 27084
+   },
+   "I=10": {
+    "LMMSE": 0.011231524201036321,
+    "LMMSE_retards_borne_basse": 0.001105984752526682,
+    "WMMSE_gram": 0.014136565748233066,
+    "WMMSE_standard": 0.045301730841776924,
+    "MAC_LMMSE": 19584,
+    "MAC_WMMSE_gram": 12474,
+    "MAC_WMMSE_standard": 52774
+   },
+   "I=20": {
+    "LMMSE": 0.011231524201036321,
+    "LMMSE_retards_borne_basse": 0.001105984752526682,
+    "WMMSE_gram": 0.026842134135970357,
+    "WMMSE_standard": 0.08915073486494553,
+    "MAC_LMMSE": 19584,
+    "MAC_WMMSE_gram": 23594,
+    "MAC_WMMSE_standard": 104154
+   },
+   "I=30": {
+    "LMMSE": 0.011231524201036321,
+    "LMMSE_retards_borne_basse": 0.001105984752526682,
+    "WMMSE_gram": 0.03954770252370766,
+    "WMMSE_standard": 0.13299973888811412,
+    "MAC_LMMSE": 19584,
+    "MAC_WMMSE_gram": 34714,
+    "MAC_WMMSE_standard": 155534
+   },
+   "I=50": {
+    "LMMSE": 0.011231524201036321,
+    "LMMSE_retards_borne_basse": 0.001105984752526682,
+    "WMMSE_gram": 0.06495883929918225,
+    "WMMSE_standard": 0.22069774693445135,
+    "MAC_LMMSE": 19584,
+    "MAC_WMMSE_gram": 56954,
+    "MAC_WMMSE_standard": 258294
+   },
+   "I=100": {
+    "LMMSE": 0.011231524201036321,
+    "LMMSE_retards_borne_basse": 0.001105984752526682,
+    "WMMSE_gram": 0.12848668123786874,
+    "WMMSE_standard": 0.43994276705029434,
+    "MAC_LMMSE": 19584,
+    "MAC_WMMSE_gram": 112554,
+    "MAC_WMMSE_standard": 515194
+   }
+  },
+  "12 bits": {
+   "I=0": {
+    "LMMSE": 0.013108524710825896,
+    "LMMSE_retards_borne_basse": 0.001283453335593267,
+    "WMMSE_gram": 0.0016667565976552184,
+    "WMMSE_standard": 0.0016667565976552184,
+    "MAC_LMMSE": 19584,
+    "MAC_WMMSE_gram": 1394,
+    "MAC_WMMSE_standard": 1394
+   },
+   "I=1": {
+    "LMMSE": 0.013108524710825896,
+    "LMMSE_retards_borne_basse": 0.001283453335593267,
+    "WMMSE_gram": 0.0030962241460830682,
+    "WMMSE_standard": 0.006722345448268469,
+    "MAC_LMMSE": 19584,
+    "MAC_WMMSE_gram": 2466,
+    "MAC_WMMSE_standard": 6532
+   },
+   "I=2": {
+    "LMMSE": 0.013108524710825896,
+    "LMMSE_retards_borne_basse": 0.001283453335593267,
+    "WMMSE_gram": 0.004551130157307266,
+    "WMMSE_standard": 0.011777934298881718,
+    "MAC_LMMSE": 19584,
+    "MAC_WMMSE_gram": 3578,
+    "MAC_WMMSE_standard": 11670
+   },
+   "I=3": {
+    "LMMSE": 0.013108524710825896,
+    "LMMSE_retards_borne_basse": 0.001283453335593267,
+    "WMMSE_gram": 0.006006036168531464,
+    "WMMSE_standard": 0.016833523149494965,
+    "MAC_LMMSE": 19584,
+    "MAC_WMMSE_gram": 4690,
+    "MAC_WMMSE_standard": 16808
+   },
+   "I=5": {
+    "LMMSE": 0.013108524710825896,
+    "LMMSE_retards_borne_basse": 0.001283453335593267,
+    "WMMSE_gram": 0.00891584819097986,
+    "WMMSE_standard": 0.026944700850721467,
+    "MAC_LMMSE": 19584,
+    "MAC_WMMSE_gram": 6914,
+    "MAC_WMMSE_standard": 27084
+   },
+   "I=10": {
+    "LMMSE": 0.013108524710825896,
+    "LMMSE_retards_borne_basse": 0.001283453335593267,
+    "WMMSE_gram": 0.016190378247100845,
+    "WMMSE_standard": 0.05222264510378771,
+    "MAC_LMMSE": 19584,
+    "MAC_WMMSE_gram": 12474,
+    "MAC_WMMSE_standard": 52774
+   },
+   "I=20": {
+    "LMMSE": 0.013108524710825896,
+    "LMMSE_retards_borne_basse": 0.001283453335593267,
+    "WMMSE_gram": 0.03073943835934282,
+    "WMMSE_standard": 0.10277853360992022,
+    "MAC_LMMSE": 19584,
+    "MAC_WMMSE_gram": 23594,
+    "MAC_WMMSE_standard": 104154
+   },
+   "I=30": {
+    "LMMSE": 0.013108524710825896,
+    "LMMSE_retards_borne_basse": 0.001283453335593267,
+    "WMMSE_gram": 0.045288498471584795,
+    "WMMSE_standard": 0.15333442211605272,
+    "MAC_LMMSE": 19584,
+    "MAC_WMMSE_gram": 34714,
+    "MAC_WMMSE_standard": 155534
+   },
+   "I=50": {
+    "LMMSE": 0.013108524710825896,
+    "LMMSE_retards_borne_basse": 0.001283453335593267,
+    "WMMSE_gram": 0.07438661869606875,
+    "WMMSE_standard": 0.25444619912831773,
+    "MAC_LMMSE": 19584,
+    "MAC_WMMSE_gram": 56954,
+    "MAC_WMMSE_standard": 258294
+   },
+   "I=100": {
+    "LMMSE": 0.013108524710825896,
+    "LMMSE_retards_borne_basse": 0.001283453335593267,
+    "WMMSE_gram": 0.14713191925727861,
+    "WMMSE_standard": 0.5072256416589802,
+    "MAC_LMMSE": 19584,
+    "MAC_WMMSE_gram": 112554,
+    "MAC_WMMSE_standard": 515194
+   }
+  },
+  "13 bits": {
+   "I=0": {
+    "LMMSE": 0.015116382609261915,
+    "LMMSE_retards_borne_basse": 0.0014727136301638602,
+    "WMMSE_gram": 0.0018934176091439045,
+    "WMMSE_standard": 0.0018934176091439045,
+    "MAC_LMMSE": 19584,
+    "MAC_WMMSE_gram": 1394,
+    "MAC_WMMSE_standard": 1394
+   },
+   "I=1": {
+    "LMMSE": 0.015116382609261915,
+    "LMMSE_retards_borne_basse": 0.0014727136301638602,
+    "WMMSE_gram": 0.003513882065335718,
+    "WMMSE_standard": 0.007661514726628687,
+    "MAC_LMMSE": 19584,
+    "MAC_WMMSE_gram": 2466,
+    "MAC_WMMSE_standard": 6532
+   },
+   "I=2": {
+    "LMMSE": 0.015116382609261915,
+    "LMMSE_retards_borne_basse": 0.0014727136301638602,
+    "WMMSE_gram": 0.00516375895008267,
+    "WMMSE_standard": 0.013429611844113471,
+    "MAC_LMMSE": 19584,
+    "MAC_WMMSE_gram": 3578,
+    "MAC_WMMSE_standard": 11670
+   },
+   "I=3": {
+    "LMMSE": 0.015116382609261915,
+    "LMMSE_retards_borne_basse": 0.0014727136301638602,
+    "WMMSE_gram": 0.006813635834829622,
+    "WMMSE_standard": 0.019197708961598253,
+    "MAC_LMMSE": 19584,
+    "MAC_WMMSE_gram": 4690,
+    "MAC_WMMSE_standard": 16808
+   },
+   "I=5": {
+    "LMMSE": 0.015116382609261915,
+    "LMMSE_retards_borne_basse": 0.0014727136301638602,
+    "WMMSE_gram": 0.010113389604323526,
+    "WMMSE_standard": 0.03073390319656782,
+    "MAC_LMMSE": 19584,
+    "MAC_WMMSE_gram": 6914,
+    "MAC_WMMSE_standard": 27084
+   },
+   "I=10": {
+    "LMMSE": 0.015116382609261915,
+    "LMMSE_retards_borne_basse": 0.0014727136301638602,
+    "WMMSE_gram": 0.018362774028058287,
+    "WMMSE_standard": 0.059574388783991745,
+    "MAC_LMMSE": 19584,
+    "MAC_WMMSE_gram": 12474,
+    "MAC_WMMSE_standard": 52774
+   },
+   "I=20": {
+    "LMMSE": 0.015116382609261915,
+    "LMMSE_retards_borne_basse": 0.0014727136301638602,
+    "WMMSE_gram": 0.03486154287552781,
+    "WMMSE_standard": 0.11725535995883957,
+    "MAC_LMMSE": 19584,
+    "MAC_WMMSE_gram": 23594,
+    "MAC_WMMSE_standard": 104154
+   },
+   "I=30": {
+    "LMMSE": 0.015116382609261915,
+    "LMMSE_retards_borne_basse": 0.0014727136301638602,
+    "WMMSE_gram": 0.051360311722997334,
+    "WMMSE_standard": 0.1749363311336874,
+    "MAC_LMMSE": 19584,
+    "MAC_WMMSE_gram": 34714,
+    "MAC_WMMSE_standard": 155534
+   },
+   "I=50": {
+    "LMMSE": 0.015116382609261915,
+    "LMMSE_retards_borne_basse": 0.0014727136301638602,
+    "WMMSE_gram": 0.08435784941793638,
+    "WMMSE_standard": 0.29029827348338305,
+    "MAC_LMMSE": 19584,
+    "MAC_WMMSE_gram": 56954,
+    "MAC_WMMSE_standard": 258294
+   },
+   "I=100": {
+    "LMMSE": 0.015116382609261915,
+    "LMMSE_retards_borne_basse": 0.0014727136301638602,
+    "WMMSE_gram": 0.16685169365528402,
+    "WMMSE_standard": 0.5787031293576222,
+    "MAC_LMMSE": 19584,
+    "MAC_WMMSE_gram": 112554,
+    "MAC_WMMSE_standard": 515194
+   }
+  },
+  "14 bits": {
+   "I=0": {
+    "LMMSE": 0.017253608330440207,
+    "LMMSE_retards_borne_basse": 0.001673634945157563,
+    "WMMSE_gram": 0.002132577351831348,
+    "WMMSE_standard": 0.002132577351831348,
+    "MAC_LMMSE": 19584,
+    "MAC_WMMSE_gram": 1394,
+    "MAC_WMMSE_standard": 1394
+   },
+   "I=1": {
+    "LMMSE": 0.017253608330440207,
+    "LMMSE_retards_borne_basse": 0.001673634945157563,
+    "WMMSE_gram": 0.003954288427212097,
+    "WMMSE_standard": 0.00865455198609604,
+    "MAC_LMMSE": 19584,
+    "MAC_WMMSE_gram": 2466,
+    "MAC_WMMSE_standard": 6532
+   },
+   "I=2": {
+    "LMMSE": 0.017253608330440207,
+    "LMMSE_retards_borne_basse": 0.001673634945157563,
+    "WMMSE_gram": 0.005809647834029429,
+    "WMMSE_standard": 0.015176526620360734,
+    "MAC_LMMSE": 19584,
+    "MAC_WMMSE_gram": 3578,
+    "MAC_WMMSE_standard": 11670
+   },
+   "I=3": {
+    "LMMSE": 0.017253608330440207,
+    "LMMSE_retards_borne_basse": 0.001673634945157563,
+    "WMMSE_gram": 0.007665007240846762,
+    "WMMSE_standard": 0.02169850125462543,
+    "MAC_LMMSE": 19584,
+    "MAC_WMMSE_gram": 4690,
+    "MAC_WMMSE_standard": 16808
+   },
+   "I=5": {
+    "LMMSE": 0.017253608330440207,
+    "LMMSE_retards_borne_basse": 0.001673634945157563,
+    "WMMSE_gram": 0.011375726054481427,
+    "WMMSE_standard": 0.03474245052315481,
+    "MAC_LMMSE": 19584,
+    "MAC_WMMSE_gram": 6914,
+    "MAC_WMMSE_standard": 27084
+   },
+   "I=10": {
+    "LMMSE": 0.017253608330440207,
+    "LMMSE_retards_borne_basse": 0.001673634945157563,
+    "WMMSE_gram": 0.020652523088568086,
+    "WMMSE_standard": 0.06735232369447829,
+    "MAC_LMMSE": 19584,
+    "MAC_WMMSE_gram": 12474,
+    "MAC_WMMSE_standard": 52774
+   },
+   "I=20": {
+    "LMMSE": 0.017253608330440207,
+    "LMMSE_retards_borne_basse": 0.001673634945157563,
+    "WMMSE_gram": 0.03920611715674141,
+    "WMMSE_standard": 0.1325720700371252,
+    "MAC_LMMSE": 19584,
+    "MAC_WMMSE_gram": 23594,
+    "MAC_WMMSE_standard": 104154
+   },
+   "I=30": {
+    "LMMSE": 0.017253608330440207,
+    "LMMSE_retards_borne_basse": 0.001673634945157563,
+    "WMMSE_gram": 0.05775971122491473,
+    "WMMSE_standard": 0.1977918163797721,
+    "MAC_LMMSE": 19584,
+    "MAC_WMMSE_gram": 34714,
+    "MAC_WMMSE_standard": 155534
+   },
+   "I=50": {
+    "LMMSE": 0.017253608330440207,
+    "LMMSE_retards_borne_basse": 0.001673634945157563,
+    "WMMSE_gram": 0.09486689936126139,
+    "WMMSE_standard": 0.328231309065066,
+    "MAC_LMMSE": 19584,
+    "MAC_WMMSE_gram": 56954,
+    "MAC_WMMSE_standard": 258294
+   },
+   "I=100": {
+    "LMMSE": 0.017253608330440207,
+    "LMMSE_retards_borne_basse": 0.001673634945157563,
+    "WMMSE_gram": 0.187634869702128,
+    "WMMSE_standard": 0.6543300407783006,
+    "MAC_LMMSE": 19584,
+    "MAC_WMMSE_gram": 112554,
+    "MAC_WMMSE_standard": 515194
+   }
+  },
+  "16 bits": {
+   "I=0": {
+    "LMMSE": 0.02191086816,
+    "LMMSE_retards_borne_basse": 0.0021099956439594794,
+    "WMMSE_gram": 0.0026479206959999996,
+    "WMMSE_standard": 0.0026479206959999996,
+    "MAC_LMMSE": 19584,
+    "MAC_WMMSE_gram": 1394,
+    "MAC_WMMSE_standard": 1394
+   },
+   "I=1": {
+    "LMMSE": 0.02191086816,
+    "LMMSE_retards_borne_basse": 0.0021099956439594794,
+    "WMMSE_gram": 0.004902492408,
+    "WMMSE_standard": 0.010800153456,
+    "MAC_LMMSE": 19584,
+    "MAC_WMMSE_gram": 2466,
+    "MAC_WMMSE_standard": 6532
+   },
+   "I=2": {
+    "LMMSE": 0.02191086816,
+    "LMMSE_retards_borne_basse": 0.0021099956439594794,
+    "WMMSE_gram": 0.00719995932,
+    "WMMSE_standard": 0.018952386215999997,
+    "MAC_LMMSE": 19584,
+    "MAC_WMMSE_gram": 3578,
+    "MAC_WMMSE_standard": 11670
+   },
+   "I=3": {
+    "LMMSE": 0.02191086816,
+    "LMMSE_retards_borne_basse": 0.0021099956439594794,
+    "WMMSE_gram": 0.009497426232,
+    "WMMSE_standard": 0.027104618976,
+    "MAC_LMMSE": 19584,
+    "MAC_WMMSE_gram": 4690,
+    "MAC_WMMSE_standard": 16808
+   },
+   "I=5": {
+    "LMMSE": 0.02191086816,
+    "LMMSE_retards_borne_basse": 0.0021099956439594794,
+    "WMMSE_gram": 0.014092360055999998,
+    "WMMSE_standard": 0.043409084496000006,
+    "MAC_LMMSE": 19584,
+    "MAC_WMMSE_gram": 6914,
+    "MAC_WMMSE_standard": 27084
+   },
+   "I=10": {
+    "LMMSE": 0.02191086816,
+    "LMMSE_retards_borne_basse": 0.0021099956439594794,
+    "WMMSE_gram": 0.025579694615999998,
+    "WMMSE_standard": 0.08417024829599999,
+    "MAC_LMMSE": 19584,
+    "MAC_WMMSE_gram": 12474,
+    "MAC_WMMSE_standard": 52774
+   },
+   "I=20": {
+    "LMMSE": 0.02191086816,
+    "LMMSE_retards_borne_basse": 0.0021099956439594794,
+    "WMMSE_gram": 0.048554363736,
+    "WMMSE_standard": 0.16569257589600003,
+    "MAC_LMMSE": 19584,
+    "MAC_WMMSE_gram": 23594,
+    "MAC_WMMSE_standard": 104154
+   },
+   "I=30": {
+    "LMMSE": 0.02191086816,
+    "LMMSE_retards_borne_basse": 0.0021099956439594794,
+    "WMMSE_gram": 0.071529032856,
+    "WMMSE_standard": 0.24721490349599998,
+    "MAC_LMMSE": 19584,
+    "MAC_WMMSE_gram": 34714,
+    "MAC_WMMSE_standard": 155534
+   },
+   "I=50": {
+    "LMMSE": 0.02191086816,
+    "LMMSE_retards_borne_basse": 0.0021099956439594794,
+    "WMMSE_gram": 0.117478371096,
+    "WMMSE_standard": 0.41025955869599995,
+    "MAC_LMMSE": 19584,
+    "MAC_WMMSE_gram": 56954,
+    "MAC_WMMSE_standard": 258294
+   },
+   "I=100": {
+    "LMMSE": 0.02191086816,
+    "LMMSE_retards_borne_basse": 0.0021099956439594794,
+    "WMMSE_gram": 0.23235171669600002,
+    "WMMSE_standard": 0.8178711966960001,
+    "MAC_LMMSE": 19584,
+    "MAC_WMMSE_gram": 112554,
+    "MAC_WMMSE_standard": 515194
+   }
+  }
+ },
+ "bits_classiques_mesures_M8K4": {
+  "umi": {
+   "20": 11,
+   "30": 13
+  },
+  "stecath": {
+   "20": 12,
+   "30": 14
+  },
+  "decarie": {
+   "20": 12,
+   "30": 14
+  },
+  "ericsson": {
+   "20": 12,
+   "30": 14
+  }
+ },
+ "comparaison_meme_debit": {
+  "umi": {
+   "pilote0_20dB": {
+    "debit_v0_quantifie": 15.439538955688477,
+    "E_v0_quantifie_uJ": 0.15084690442632875,
+    "debit_LMMSE_WMMSE_100": 13.941363334655762,
+    "iterations_au_meme_debit": null,
+    "bits_classiques_mesures": 11,
+    "E_LMMSE+WMMSE_bmes_uJ_[gram,standard]": [
+     0.13971820543890506,
+     0.4511742912513307
+    ],
+    "E_WMMSE_seul_bmes_uJ_[gram,standard]": [
+     0.12848668123786874,
+     0.43994276705029434
+    ],
+    "E_estimation_retards_borne_basse_bmes_uJ": 0.001105984752526682,
+    "E_LMMSE+WMMSE_16_uJ_[gram,standard]": [
+     0.254262584856,
+     0.839782064856
+    ],
+    "E_WMMSE_seul_16_uJ_[gram,standard]": [
+     0.23235171669600002,
+     0.8178711966960001
+    ],
+    "E_estimation_retards_borne_basse_16_uJ": 0.0021099956439594794,
+    "note": "debit non atteint par LMMSE + WMMSE robuste 100 it. (energie donnee a 100 it.)"
+   },
+   "pilote0_30dB": {
+    "debit_v0_quantifie": 19.817684173583984,
+    "E_v0_quantifie_uJ": 0.1782553348878342,
+    "debit_LMMSE_WMMSE_100": 16.92273712158203,
+    "iterations_au_meme_debit": null,
+    "bits_classiques_mesures": 13,
+    "E_LMMSE+WMMSE_bmes_uJ_[gram,standard]": [
+     0.18196807626454592,
+     0.5938195119668842
+    ],
+    "E_WMMSE_seul_bmes_uJ_[gram,standard]": [
+     0.16685169365528402,
+     0.5787031293576222
+    ],
+    "E_estimation_retards_borne_basse_bmes_uJ": 0.0014727136301638602,
+    "E_LMMSE+WMMSE_16_uJ_[gram,standard]": [
+     0.254262584856,
+     0.839782064856
+    ],
+    "E_WMMSE_seul_16_uJ_[gram,standard]": [
+     0.23235171669600002,
+     0.8178711966960001
+    ],
+    "E_estimation_retards_borne_basse_16_uJ": 0.0021099956439594794,
+    "note": "debit non atteint par LMMSE + WMMSE robuste 100 it. (energie donnee a 100 it.)"
+   },
+   "pilote10_20dB": {
+    "debit_v0_quantifie": 16.87359046936035,
+    "E_v0_quantifie_uJ": 0.15084690442632875,
+    "debit_LMMSE_WMMSE_100": 16.21686553955078,
+    "iterations_au_meme_debit": null,
+    "bits_classiques_mesures": 11,
+    "E_LMMSE+WMMSE_bmes_uJ_[gram,standard]": [
+     0.13971820543890506,
+     0.4511742912513307
+    ],
+    "E_WMMSE_seul_bmes_uJ_[gram,standard]": [
+     0.12848668123786874,
+     0.43994276705029434
+    ],
+    "E_estimation_retards_borne_basse_bmes_uJ": 0.001105984752526682,
+    "E_LMMSE+WMMSE_16_uJ_[gram,standard]": [
+     0.254262584856,
+     0.839782064856
+    ],
+    "E_WMMSE_seul_16_uJ_[gram,standard]": [
+     0.23235171669600002,
+     0.8178711966960001
+    ],
+    "E_estimation_retards_borne_basse_16_uJ": 0.0021099956439594794,
+    "note": "debit non atteint par LMMSE + WMMSE robuste 100 it. (energie donnee a 100 it.)"
+   },
+   "pilote10_30dB": {
+    "debit_v0_quantifie": 23.519372940063477,
+    "E_v0_quantifie_uJ": 0.1782553348878342,
+    "debit_LMMSE_WMMSE_100": 21.3658390045166,
+    "iterations_au_meme_debit": null,
+    "bits_classiques_mesures": 13,
+    "E_LMMSE+WMMSE_bmes_uJ_[gram,standard]": [
+     0.18196807626454592,
+     0.5938195119668842
+    ],
+    "E_WMMSE_seul_bmes_uJ_[gram,standard]": [
+     0.16685169365528402,
+     0.5787031293576222
+    ],
+    "E_estimation_retards_borne_basse_bmes_uJ": 0.0014727136301638602,
+    "E_LMMSE+WMMSE_16_uJ_[gram,standard]": [
+     0.254262584856,
+     0.839782064856
+    ],
+    "E_WMMSE_seul_16_uJ_[gram,standard]": [
+     0.23235171669600002,
+     0.8178711966960001
+    ],
+    "E_estimation_retards_borne_basse_16_uJ": 0.0021099956439594794,
+    "note": "debit non atteint par LMMSE + WMMSE robuste 100 it. (energie donnee a 100 it.)"
+   },
+   "pilote20_20dB": {
+    "debit_v0_quantifie": 17.240901947021484,
+    "E_v0_quantifie_uJ": 0.15084690442632875,
+    "debit_LMMSE_WMMSE_100": 17.238859176635742,
+    "iterations_au_meme_debit": null,
+    "bits_classiques_mesures": 11,
+    "E_LMMSE+WMMSE_bmes_uJ_[gram,standard]": [
+     0.13971820543890506,
+     0.4511742912513307
+    ],
+    "E_WMMSE_seul_bmes_uJ_[gram,standard]": [
+     0.12848668123786874,
+     0.43994276705029434
+    ],
+    "E_estimation_retards_borne_basse_bmes_uJ": 0.001105984752526682,
+    "E_LMMSE+WMMSE_16_uJ_[gram,standard]": [
+     0.254262584856,
+     0.839782064856
+    ],
+    "E_WMMSE_seul_16_uJ_[gram,standard]": [
+     0.23235171669600002,
+     0.8178711966960001
+    ],
+    "E_estimation_retards_borne_basse_16_uJ": 0.0021099956439594794,
+    "note": "debit non atteint par LMMSE + WMMSE robuste 100 it. (energie donnee a 100 it.)"
+   },
+   "pilote20_30dB": {
+    "debit_v0_quantifie": 25.02312469482422,
+    "E_v0_quantifie_uJ": 0.1782553348878342,
+    "debit_LMMSE_WMMSE_100": 24.123579025268555,
+    "iterations_au_meme_debit": null,
+    "bits_classiques_mesures": 13,
+    "E_LMMSE+WMMSE_bmes_uJ_[gram,standard]": [
+     0.18196807626454592,
+     0.5938195119668842
+    ],
+    "E_WMMSE_seul_bmes_uJ_[gram,standard]": [
+     0.16685169365528402,
+     0.5787031293576222
+    ],
+    "E_estimation_retards_borne_basse_bmes_uJ": 0.0014727136301638602,
+    "E_LMMSE+WMMSE_16_uJ_[gram,standard]": [
+     0.254262584856,
+     0.839782064856
+    ],
+    "E_WMMSE_seul_16_uJ_[gram,standard]": [
+     0.23235171669600002,
+     0.8178711966960001
+    ],
+    "E_estimation_retards_borne_basse_16_uJ": 0.0021099956439594794,
+    "note": "debit non atteint par LMMSE + WMMSE robuste 100 it. (energie donnee a 100 it.)"
+   }
+  },
+  "stecath": {
+   "pilote0_20dB": {
+    "debit_v0_quantifie": 20.19485092163086,
+    "E_v0_quantifie_uJ": 0.15084690442632875,
+    "debit_LMMSE_WMMSE_100": 17.118040084838867,
+    "iterations_au_meme_debit": null,
+    "bits_classiques_mesures": 12,
+    "E_LMMSE+WMMSE_bmes_uJ_[gram,standard]": [
+     0.16024044396810452,
+     0.5203341663698061
+    ],
+    "E_WMMSE_seul_bmes_uJ_[gram,standard]": [
+     0.14713191925727861,
+     0.5072256416589802
+    ],
+    "E_estimation_retards_borne_basse_bmes_uJ": 0.001283453335593267,
+    "E_LMMSE+WMMSE_16_uJ_[gram,standard]": [
+     0.254262584856,
+     0.839782064856
+    ],
+    "E_WMMSE_seul_16_uJ_[gram,standard]": [
+     0.23235171669600002,
+     0.8178711966960001
+    ],
+    "E_estimation_retards_borne_basse_16_uJ": 0.0021099956439594794,
+    "note": "debit non atteint par LMMSE + WMMSE robuste 100 it. (energie donnee a 100 it.)"
+   },
+   "pilote0_30dB": {
+    "debit_v0_quantifie": 26.068387985229492,
+    "E_v0_quantifie_uJ": 0.1782553348878342,
+    "debit_LMMSE_WMMSE_100": 19.78801155090332,
+    "iterations_au_meme_debit": null,
+    "bits_classiques_mesures": 14,
+    "E_LMMSE+WMMSE_bmes_uJ_[gram,standard]": [
+     0.2048884780325682,
+     0.6715836491087408
+    ],
+    "E_WMMSE_seul_bmes_uJ_[gram,standard]": [
+     0.187634869702128,
+     0.6543300407783006
+    ],
+    "E_estimation_retards_borne_basse_bmes_uJ": 0.001673634945157563,
+    "E_LMMSE+WMMSE_16_uJ_[gram,standard]": [
+     0.254262584856,
+     0.839782064856
+    ],
+    "E_WMMSE_seul_16_uJ_[gram,standard]": [
+     0.23235171669600002,
+     0.8178711966960001
+    ],
+    "E_estimation_retards_borne_basse_16_uJ": 0.0021099956439594794,
+    "note": "debit non atteint par LMMSE + WMMSE robuste 100 it. (energie donnee a 100 it.)"
+   },
+   "pilote10_20dB": {
+    "debit_v0_quantifie": 21.307313919067383,
+    "E_v0_quantifie_uJ": 0.15084690442632875,
+    "debit_LMMSE_WMMSE_100": 20.260292053222656,
+    "iterations_au_meme_debit": null,
+    "bits_classiques_mesures": 12,
+    "E_LMMSE+WMMSE_bmes_uJ_[gram,standard]": [
+     0.16024044396810452,
+     0.5203341663698061
+    ],
+    "E_WMMSE_seul_bmes_uJ_[gram,standard]": [
+     0.14713191925727861,
+     0.5072256416589802
+    ],
+    "E_estimation_retards_borne_basse_bmes_uJ": 0.001283453335593267,
+    "E_LMMSE+WMMSE_16_uJ_[gram,standard]": [
+     0.254262584856,
+     0.839782064856
+    ],
+    "E_WMMSE_seul_16_uJ_[gram,standard]": [
+     0.23235171669600002,
+     0.8178711966960001
+    ],
+    "E_estimation_retards_borne_basse_16_uJ": 0.0021099956439594794,
+    "note": "debit non atteint par LMMSE + WMMSE robuste 100 it. (energie donnee a 100 it.)"
+   },
+   "pilote10_30dB": {
+    "debit_v0_quantifie": 29.701526641845703,
+    "E_v0_quantifie_uJ": 0.1782553348878342,
+    "debit_LMMSE_WMMSE_100": 25.717872619628906,
+    "iterations_au_meme_debit": null,
+    "bits_classiques_mesures": 14,
+    "E_LMMSE+WMMSE_bmes_uJ_[gram,standard]": [
+     0.2048884780325682,
+     0.6715836491087408
+    ],
+    "E_WMMSE_seul_bmes_uJ_[gram,standard]": [
+     0.187634869702128,
+     0.6543300407783006
+    ],
+    "E_estimation_retards_borne_basse_bmes_uJ": 0.001673634945157563,
+    "E_LMMSE+WMMSE_16_uJ_[gram,standard]": [
+     0.254262584856,
+     0.839782064856
+    ],
+    "E_WMMSE_seul_16_uJ_[gram,standard]": [
+     0.23235171669600002,
+     0.8178711966960001
+    ],
+    "E_estimation_retards_borne_basse_16_uJ": 0.0021099956439594794,
+    "note": "debit non atteint par LMMSE + WMMSE robuste 100 it. (energie donnee a 100 it.)"
+   },
+   "pilote20_20dB": {
+    "debit_v0_quantifie": 21.50664520263672,
+    "E_v0_quantifie_uJ": 0.15084690442632875,
+    "debit_LMMSE_WMMSE_100": 21.662033081054688,
+    "iterations_au_meme_debit": 48.44146224565378,
+    "bits_classiques_mesures": 12,
+    "E_LMMSE+WMMSE_bmes_uJ_[gram,standard]": [
+     0.08522761745937647,
+     0.259675397745011
+    ],
+    "E_WMMSE_seul_bmes_uJ_[gram,standard]": [
+     0.07211909274855058,
+     0.24656687303418515
+    ],
+    "E_estimation_retards_borne_basse_bmes_uJ": 0.001283453335593267,
+    "E_LMMSE+WMMSE_16_uJ_[gram,standard]": [
+     0.13580855033428677,
+     0.4194648643173219
+    ],
+    "E_WMMSE_seul_16_uJ_[gram,standard]": [
+     0.11389768217428677,
+     0.3975539961573219
+    ],
+    "E_estimation_retards_borne_basse_16_uJ": 0.0021099956439594794
+   },
+   "pilote20_30dB": {
+    "debit_v0_quantifie": 30.746511459350586,
+    "E_v0_quantifie_uJ": 0.1782553348878342,
+    "debit_LMMSE_WMMSE_100": 30.029020309448242,
+    "iterations_au_meme_debit": null,
+    "bits_classiques_mesures": 14,
+    "E_LMMSE+WMMSE_bmes_uJ_[gram,standard]": [
+     0.2048884780325682,
+     0.6715836491087408
+    ],
+    "E_WMMSE_seul_bmes_uJ_[gram,standard]": [
+     0.187634869702128,
+     0.6543300407783006
+    ],
+    "E_estimation_retards_borne_basse_bmes_uJ": 0.001673634945157563,
+    "E_LMMSE+WMMSE_16_uJ_[gram,standard]": [
+     0.254262584856,
+     0.839782064856
+    ],
+    "E_WMMSE_seul_16_uJ_[gram,standard]": [
+     0.23235171669600002,
+     0.8178711966960001
+    ],
+    "E_estimation_retards_borne_basse_16_uJ": 0.0021099956439594794,
+    "note": "debit non atteint par LMMSE + WMMSE robuste 100 it. (energie donnee a 100 it.)"
+   }
+  },
+  "decarie": {
+   "pilote0_20dB": {
+    "debit_v0_quantifie": 21.308494567871094,
+    "E_v0_quantifie_uJ": 0.15084690442632875,
+    "debit_LMMSE_WMMSE_100": 17.808494567871094,
+    "iterations_au_meme_debit": null,
+    "bits_classiques_mesures": 12,
+    "E_LMMSE+WMMSE_bmes_uJ_[gram,standard]": [
+     0.16024044396810452,
+     0.5203341663698061
+    ],
+    "E_WMMSE_seul_bmes_uJ_[gram,standard]": [
+     0.14713191925727861,
+     0.5072256416589802
+    ],
+    "E_estimation_retards_borne_basse_bmes_uJ": 0.001283453335593267,
+    "E_LMMSE+WMMSE_16_uJ_[gram,standard]": [
+     0.254262584856,
+     0.839782064856
+    ],
+    "E_WMMSE_seul_16_uJ_[gram,standard]": [
+     0.23235171669600002,
+     0.8178711966960001
+    ],
+    "E_estimation_retards_borne_basse_16_uJ": 0.0021099956439594794,
+    "note": "debit non atteint par LMMSE + WMMSE robuste 100 it. (energie donnee a 100 it.)"
+   },
+   "pilote0_30dB": {
+    "debit_v0_quantifie": 28.391773223876953,
+    "E_v0_quantifie_uJ": 0.1782553348878342,
+    "debit_LMMSE_WMMSE_100": 20.869192123413086,
+    "iterations_au_meme_debit": null,
+    "bits_classiques_mesures": 14,
+    "E_LMMSE+WMMSE_bmes_uJ_[gram,standard]": [
+     0.2048884780325682,
+     0.6715836491087408
+    ],
+    "E_WMMSE_seul_bmes_uJ_[gram,standard]": [
+     0.187634869702128,
+     0.6543300407783006
+    ],
+    "E_estimation_retards_borne_basse_bmes_uJ": 0.001673634945157563,
+    "E_LMMSE+WMMSE_16_uJ_[gram,standard]": [
+     0.254262584856,
+     0.839782064856
+    ],
+    "E_WMMSE_seul_16_uJ_[gram,standard]": [
+     0.23235171669600002,
+     0.8178711966960001
+    ],
+    "E_estimation_retards_borne_basse_16_uJ": 0.0021099956439594794,
+    "note": "debit non atteint par LMMSE + WMMSE robuste 100 it. (energie donnee a 100 it.)"
+   },
+   "pilote10_20dB": {
+    "debit_v0_quantifie": 22.134782791137695,
+    "E_v0_quantifie_uJ": 0.15084690442632875,
+    "debit_LMMSE_WMMSE_100": 20.94011878967285,
+    "iterations_au_meme_debit": null,
+    "bits_classiques_mesures": 12,
+    "E_LMMSE+WMMSE_bmes_uJ_[gram,standard]": [
+     0.16024044396810452,
+     0.5203341663698061
+    ],
+    "E_WMMSE_seul_bmes_uJ_[gram,standard]": [
+     0.14713191925727861,
+     0.5072256416589802
+    ],
+    "E_estimation_retards_borne_basse_bmes_uJ": 0.001283453335593267,
+    "E_LMMSE+WMMSE_16_uJ_[gram,standard]": [
+     0.254262584856,
+     0.839782064856
+    ],
+    "E_WMMSE_seul_16_uJ_[gram,standard]": [
+     0.23235171669600002,
+     0.8178711966960001
+    ],
+    "E_estimation_retards_borne_basse_16_uJ": 0.0021099956439594794,
+    "note": "debit non atteint par LMMSE + WMMSE robuste 100 it. (energie donnee a 100 it.)"
+   },
+   "pilote10_30dB": {
+    "debit_v0_quantifie": 31.483552932739258,
+    "E_v0_quantifie_uJ": 0.1782553348878342,
+    "debit_LMMSE_WMMSE_100": 26.933420181274414,
+    "iterations_au_meme_debit": null,
+    "bits_classiques_mesures": 14,
+    "E_LMMSE+WMMSE_bmes_uJ_[gram,standard]": [
+     0.2048884780325682,
+     0.6715836491087408
+    ],
+    "E_WMMSE_seul_bmes_uJ_[gram,standard]": [
+     0.187634869702128,
+     0.6543300407783006
+    ],
+    "E_estimation_retards_borne_basse_bmes_uJ": 0.001673634945157563,
+    "E_LMMSE+WMMSE_16_uJ_[gram,standard]": [
+     0.254262584856,
+     0.839782064856
+    ],
+    "E_WMMSE_seul_16_uJ_[gram,standard]": [
+     0.23235171669600002,
+     0.8178711966960001
+    ],
+    "E_estimation_retards_borne_basse_16_uJ": 0.0021099956439594794,
+    "note": "debit non atteint par LMMSE + WMMSE robuste 100 it. (energie donnee a 100 it.)"
+   },
+   "pilote20_20dB": {
+    "debit_v0_quantifie": 22.264610290527344,
+    "E_v0_quantifie_uJ": 0.15084690442632875,
+    "debit_LMMSE_WMMSE_100": 22.36617660522461,
+    "iterations_au_meme_debit": 69.29278250640094,
+    "bits_classiques_mesures": 12,
+    "E_LMMSE+WMMSE_bmes_uJ_[gram,standard]": [
+     0.11556432864869841,
+     0.3650910999758106
+    ],
+    "E_WMMSE_seul_bmes_uJ_[gram,standard]": [
+     0.10245580393787251,
+     0.35198257526498467
+    ],
+    "E_estimation_retards_borne_basse_bmes_uJ": 0.001283453335593267,
+    "E_LMMSE+WMMSE_16_uJ_[gram,standard]": [
+     0.1837137687048686,
+     0.5894496804362367
+    ],
+    "E_WMMSE_seul_16_uJ_[gram,standard]": [
+     0.1618029005448686,
+     0.5675388122762367
+    ],
+    "E_estimation_retards_borne_basse_16_uJ": 0.0021099956439594794
+   },
+   "pilote20_30dB": {
+    "debit_v0_quantifie": 32.27586364746094,
+    "E_v0_quantifie_uJ": 0.1782553348878342,
+    "debit_LMMSE_WMMSE_100": 31.189611434936523,
+    "iterations_au_meme_debit": null,
+    "bits_classiques_mesures": 14,
+    "E_LMMSE+WMMSE_bmes_uJ_[gram,standard]": [
+     0.2048884780325682,
+     0.6715836491087408
+    ],
+    "E_WMMSE_seul_bmes_uJ_[gram,standard]": [
+     0.187634869702128,
+     0.6543300407783006
+    ],
+    "E_estimation_retards_borne_basse_bmes_uJ": 0.001673634945157563,
+    "E_LMMSE+WMMSE_16_uJ_[gram,standard]": [
+     0.254262584856,
+     0.839782064856
+    ],
+    "E_WMMSE_seul_16_uJ_[gram,standard]": [
+     0.23235171669600002,
+     0.8178711966960001
+    ],
+    "E_estimation_retards_borne_basse_16_uJ": 0.0021099956439594794,
+    "note": "debit non atteint par LMMSE + WMMSE robuste 100 it. (energie donnee a 100 it.)"
+   }
+  },
+  "ericsson": {
+   "pilote0_20dB": {
+    "debit_v0_quantifie": 22.87652015686035,
+    "E_v0_quantifie_uJ": 0.15084690442632875,
+    "debit_LMMSE_WMMSE_100": 18.879697799682617,
+    "iterations_au_meme_debit": null,
+    "bits_classiques_mesures": 12,
+    "E_LMMSE+WMMSE_bmes_uJ_[gram,standard]": [
+     0.16024044396810452,
+     0.5203341663698061
+    ],
+    "E_WMMSE_seul_bmes_uJ_[gram,standard]": [
+     0.14713191925727861,
+     0.5072256416589802
+    ],
+    "E_estimation_retards_borne_basse_bmes_uJ": 0.001283453335593267,
+    "E_LMMSE+WMMSE_16_uJ_[gram,standard]": [
+     0.254262584856,
+     0.839782064856
+    ],
+    "E_WMMSE_seul_16_uJ_[gram,standard]": [
+     0.23235171669600002,
+     0.8178711966960001
+    ],
+    "E_estimation_retards_borne_basse_16_uJ": 0.0021099956439594794,
+    "note": "debit non atteint par LMMSE + WMMSE robuste 100 it. (energie donnee a 100 it.)"
+   },
+   "pilote0_30dB": {
+    "debit_v0_quantifie": 30.235370635986328,
+    "E_v0_quantifie_uJ": 0.1782553348878342,
+    "debit_LMMSE_WMMSE_100": 21.36917495727539,
+    "iterations_au_meme_debit": null,
+    "bits_classiques_mesures": 14,
+    "E_LMMSE+WMMSE_bmes_uJ_[gram,standard]": [
+     0.2048884780325682,
+     0.6715836491087408
+    ],
+    "E_WMMSE_seul_bmes_uJ_[gram,standard]": [
+     0.187634869702128,
+     0.6543300407783006
+    ],
+    "E_estimation_retards_borne_basse_bmes_uJ": 0.001673634945157563,
+    "E_LMMSE+WMMSE_16_uJ_[gram,standard]": [
+     0.254262584856,
+     0.839782064856
+    ],
+    "E_WMMSE_seul_16_uJ_[gram,standard]": [
+     0.23235171669600002,
+     0.8178711966960001
+    ],
+    "E_estimation_retards_borne_basse_16_uJ": 0.0021099956439594794,
+    "note": "debit non atteint par LMMSE + WMMSE robuste 100 it. (energie donnee a 100 it.)"
+   },
+   "pilote10_20dB": {
+    "debit_v0_quantifie": 23.543428421020508,
+    "E_v0_quantifie_uJ": 0.15084690442632875,
+    "debit_LMMSE_WMMSE_100": 22.36777114868164,
+    "iterations_au_meme_debit": null,
+    "bits_classiques_mesures": 12,
+    "E_LMMSE+WMMSE_bmes_uJ_[gram,standard]": [
+     0.16024044396810452,
+     0.5203341663698061
+    ],
+    "E_WMMSE_seul_bmes_uJ_[gram,standard]": [
+     0.14713191925727861,
+     0.5072256416589802
+    ],
+    "E_estimation_retards_borne_basse_bmes_uJ": 0.001283453335593267,
+    "E_LMMSE+WMMSE_16_uJ_[gram,standard]": [
+     0.254262584856,
+     0.839782064856
+    ],
+    "E_WMMSE_seul_16_uJ_[gram,standard]": [
+     0.23235171669600002,
+     0.8178711966960001
+    ],
+    "E_estimation_retards_borne_basse_16_uJ": 0.0021099956439594794,
+    "note": "debit non atteint par LMMSE + WMMSE robuste 100 it. (energie donnee a 100 it.)"
+   },
+   "pilote10_30dB": {
+    "debit_v0_quantifie": 33.11069869995117,
+    "E_v0_quantifie_uJ": 0.1782553348878342,
+    "debit_LMMSE_WMMSE_100": 27.995460510253906,
+    "iterations_au_meme_debit": null,
+    "bits_classiques_mesures": 14,
+    "E_LMMSE+WMMSE_bmes_uJ_[gram,standard]": [
+     0.2048884780325682,
+     0.6715836491087408
+    ],
+    "E_WMMSE_seul_bmes_uJ_[gram,standard]": [
+     0.187634869702128,
+     0.6543300407783006
+    ],
+    "E_estimation_retards_borne_basse_bmes_uJ": 0.001673634945157563,
+    "E_LMMSE+WMMSE_16_uJ_[gram,standard]": [
+     0.254262584856,
+     0.839782064856
+    ],
+    "E_WMMSE_seul_16_uJ_[gram,standard]": [
+     0.23235171669600002,
+     0.8178711966960001
+    ],
+    "E_estimation_retards_borne_basse_16_uJ": 0.0021099956439594794,
+    "note": "debit non atteint par LMMSE + WMMSE robuste 100 it. (energie donnee a 100 it.)"
+   },
+   "pilote20_20dB": {
+    "debit_v0_quantifie": 23.663053512573242,
+    "E_v0_quantifie_uJ": 0.15084690442632875,
+    "debit_LMMSE_WMMSE_100": 23.906126022338867,
+    "iterations_au_meme_debit": 33.67518782438269,
+    "bits_classiques_mesures": 12,
+    "E_LMMSE+WMMSE_bmes_uJ_[gram,standard]": [
+     0.06374407604048306,
+     0.1850231854157373
+    ],
+    "E_WMMSE_seul_bmes_uJ_[gram,standard]": [
+     0.05063555132965716,
+     0.1719146607049114
+    ],
+    "E_estimation_retards_borne_basse_bmes_uJ": 0.001283453335593267,
+    "E_LMMSE+WMMSE_16_uJ_[gram,standard]": [
+     0.10188352343790451,
+     0.29908675823708564
+    ],
+    "E_WMMSE_seul_16_uJ_[gram,standard]": [
+     0.07997265527790451,
+     0.27717589007708565
+    ],
+    "E_estimation_retards_borne_basse_16_uJ": 0.0021099956439594794
+   },
+   "pilote20_30dB": {
+    "debit_v0_quantifie": 33.78425216674805,
+    "E_v0_quantifie_uJ": 0.1782553348878342,
+    "debit_LMMSE_WMMSE_100": 32.98627853393555,
+    "iterations_au_meme_debit": null,
+    "bits_classiques_mesures": 14,
+    "E_LMMSE+WMMSE_bmes_uJ_[gram,standard]": [
+     0.2048884780325682,
+     0.6715836491087408
+    ],
+    "E_WMMSE_seul_bmes_uJ_[gram,standard]": [
+     0.187634869702128,
+     0.6543300407783006
+    ],
+    "E_estimation_retards_borne_basse_bmes_uJ": 0.001673634945157563,
+    "E_LMMSE+WMMSE_16_uJ_[gram,standard]": [
+     0.254262584856,
+     0.839782064856
+    ],
+    "E_WMMSE_seul_16_uJ_[gram,standard]": [
+     0.23235171669600002,
+     0.8178711966960001
+    ],
+    "E_estimation_retards_borne_basse_16_uJ": 0.0021099956439594794,
+    "note": "debit non atteint par LMMSE + WMMSE robuste 100 it. (energie donnee a 100 it.)"
+   }
+  }
+ },
+ "balayage_lambda": {
+  "v0q_prec_lam2": {
+   "lambda": 2.0,
+   "stage": "prec",
+   "val_umi_p10_[flottant,quantifie]_20dB": [
+    16.795774459838867,
+    16.631168365478516
+   ],
+   "umi_p10_perte_20dB": 0.16279983520507812,
+   "umi_p10_perte_30dB": 0.2113056182861328,
+   "E_v0_par_SC_uJ_[<=20,>20]": [
+    0.6102808938861578,
+    0.6370223066220108
+   ]
+  },
+  "v0q_all_lam2": {
+   "lambda": 2.0,
+   "stage": "all",
+   "val_umi_p10_[flottant,quantifie]_20dB": [
+    16.795774459838867,
+    16.606094360351562
+   ],
+   "umi_p10_perte_20dB": 0.1914043426513672,
+   "umi_p10_perte_30dB": 0.3420581817626953,
+   "E_v0_par_SC_uJ_[<=20,>20]": [
+    0.15084690442632875,
+    0.1782553348878342
+   ]
+  },
+  "v0q_prec_lam0.3": {
+   "lambda": 0.3,
+   "stage": "prec",
+   "val_umi_p10_[flottant,quantifie]_20dB": [
+    16.795774459838867,
+    16.74858283996582
+   ],
+   "umi_p10_perte_20dB": 0.05339241027832031,
+   "umi_p10_perte_30dB": 0.10806083679199219,
+   "E_v0_par_SC_uJ_[<=20,>20]": [
+    0.6811988411594047,
+    0.7182505227280429
+   ]
+  },
+  "v0q_prec_lam1": {
+   "lambda": 1.0,
+   "stage": "prec",
+   "val_umi_p10_[flottant,quantifie]_20dB": [
+    16.795774459838867,
+    16.68321990966797
+   ],
+   "umi_p10_perte_20dB": 0.12015533447265625,
+   "umi_p10_perte_30dB": 0.16275405883789062,
+   "E_v0_par_SC_uJ_[<=20,>20]": [
+    0.6328467837142078,
+    0.6617853008884637
+   ]
+  },
+  "v0q_prec_lam3": {
+   "lambda": 3.0,
+   "stage": "prec",
+   "val_umi_p10_[flottant,quantifie]_20dB": [
+    16.795774459838867,
+    16.575342178344727
+   ],
+   "umi_p10_perte_20dB": 0.2251739501953125,
+   "umi_p10_perte_30dB": 0.2593860626220703,
+   "E_v0_par_SC_uJ_[<=20,>20]": [
+    0.5935761392326221,
+    0.6201177261893261
+   ]
+  },
+  "v0q_all_lam0.3": {
+   "lambda": 0.3,
+   "stage": "all",
+   "val_umi_p10_[flottant,quantifie]_20dB": [
+    16.795774459838867,
+    16.69317054748535
+   ],
+   "umi_p10_perte_20dB": 0.10799026489257812,
+   "umi_p10_perte_30dB": 0.27541351318359375,
+   "E_v0_par_SC_uJ_[<=20,>20]": [
+    0.244190617897866,
+    0.2860288403684796
+   ]
+  },
+  "v0q_all_lam1": {
+   "lambda": 1.0,
+   "stage": "all",
+   "val_umi_p10_[flottant,quantifie]_20dB": [
+    16.795774459838867,
+    16.668758392333984
+   ],
+   "umi_p10_perte_20dB": 0.12628936767578125,
+   "umi_p10_perte_30dB": 0.30615234375,
+   "E_v0_par_SC_uJ_[<=20,>20]": [
+    0.18704386697559833,
+    0.2178534477652759
+   ]
+  }
+ }
+}

@@ -42,7 +42,7 @@ Détails et chiffres complets : `FINDINGS.md`, phases 14 à 19.
 ## Limites et ce qui manque (à dire nous-mêmes)
 - « Entraînement plus général » : aucun changement d'entraînement (UMa seul, mélange 3GPP, données à fort SINR) ne comble l'écart au fort SNR ; c'est la deuxième passe (architecture) qui le fait.
 - Battre RZF en complexité : non atteint ; la comparaison d'énergie du 25 novembre est corrigée (forme R-WMMSE, bits b + 1).
-- Le FPGA porte sur le précodeur seul, 2 couches (St-Catherine) ; la v0 (encodeur + 8 couches + deuxième passe) n'est ni quantifiée ni en matériel, et son énergie n'est pas encore calculée.
+- Le FPGA porte sur le précodeur seul, 2 couches (St-Catherine) ; la v0 n'est pas en matériel. Elle est maintenant quantifiée (ART, encodeur compris) : 0,15-0,18 µJ par sous-porteuse, perte de 0,1-0,5 bps/Hz à 20 dB (jusqu'à 1,2 à 30 dB), toujours devant les chaînes classiques sauf à très bon pilote et 20 dB.
 - Une seule graine pour la base (la deuxième passe : 2 graines, écart ≤ 0,05) ; intervalles de confiance calculés pour les affirmations principales.
 - Convention d'angles des sites du labo (MIMO GenEE) à confirmer avec Jerome.
 - Ericsson à 40 dB en CSI parfait : encore sous WMMSE convergé.

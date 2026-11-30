@@ -1898,6 +1898,15 @@ Génie = LMMSE par lien avec la covariance exacte des trajets du tirage (sondage
 - **Au fort SNR, l'écart restant vient surtout du précodeur** : avec une estimation génie, WMMSE robuste 300 fait 0,5 à 1,3 de plus que notre précodeur sur les sites à 30 dB (plancher de précision, déjà vu en CSI parfait).
 - ⚠ RMa : la v0 dépasse le « génie » (pilote 10 dB, 30 dB : 24,62 contre 22,65) — la borne n'en est pas une sur RMa (probablement la composante LOS mal décrite par la covariance des trajets) ; résultat RMa non interprétable.
 
+### v0 complète quantifiée (ART) : débit et énergie (`torch_port/v0_model.py`, `art_v0.py`, `export_v0.py`, `fixedpoint_m8k4.py`, `v0_quant_report.py`, `results/phase19/v0_quant.json`, `fixedpoint_m8k4.json`)
+v0 (encodeur + v2 + 2e passe au-delà de 20 dB) portée en PyTorch (écart avec Keras : 1,4e-4 sur l'encodeur, 2e-5 sur W ; débits identiques à 1e-4), ART avec les quantificateurs LSQ du labo, produits quantifiés, énergie Moons v5 en b + 1 bits ; λ = 2 (perte ≤ 0,2 à 20 dB, pilote 10 dB, UMi). Mêmes tirages que la phase 19. Pilote 10 dB, 20 / 30 dB (flottant | tout quantifié | LMMSE + WMMSE robuste 100 it.) :
+- UMi 17,06 / 23,86 | 16,87 / 23,52 | 16,22 / 21,37 ; St-Catherine 21,70 / 30,41 | 21,31 / 29,70 | 20,26 / 25,72 ; Décarie 22,52 / 32,26 | 22,13 / 31,48 | 20,94 / 26,93 ; Ericsson 24,06 / 33,91 | 23,54 / 33,11 | 22,37 / 28,00.
+- Perte de quantification : 0,1-0,5 à 20 dB, jusqu'à 1,2 à 30 dB (pilote 20 dB, sites ; la contrainte de λ ne porte que sur 20 dB). La v0 quantifiée reste devant LMMSE + WMMSE partout, sauf à pilote 20 dB et 20 dB (0,1 à 0,25 en dessous sur les sites).
+- Bits moyens (b + 1) : encodeur poids 5,3, activations 7,4 ; précodeur v2 poids 4,1, activations 6,6 ; 2e passe poids 2,2, activations 3,6.
+- **Énergie par sous-porteuse : v0 totale 0,151 µJ (≤ 20 dB), 0,178 µJ (au-delà)** — encodeur 0,017 µJ/SC (10,4 µJ par bande, FFT), précodeur 0,134, passe 0,027 ; contre 3,78 / 5,44 µJ en 32 bits.
+- Classique en M8K4 : 11-12 bits (20 dB), 13-14 bits (30 dB) mesurés ; LMMSE (19,6 k MAC/SC) + WMMSE 100 it. : 0,14-0,21 µJ en forme Gram, 0,45-0,67 µJ en forme M×M. **À débit égal, le classique n'atteint notre débit qu'à pilote 20 dB et 20 dB** (34-69 it., 1,3-2,4× moins cher que nous en Gram) ; ailleurs, à 100 it., il a 0,6 à 8,9 bps/Hz de moins pour une énergie comparable (Gram) ou 3-3,8× plus élevée (M×M).
+- Réserves : une graine ; exposant de bloc par utilisateur ajouté sur le signal de l'encodeur (non compté) ; LayerNorm, GELU, softmax, rsqrt non comptés ; bits classiques mesurés sur WMMSE non robuste.
+
 ## Prochaine étape
 (1) 3 graines pour l'attention en fréquence D64. (2) Réduire le coût. (3) Bootstrap sur les tirages. (4) Faire le point avant d'aller plus loin (pilote 20 dB, vieillissement, M64).
 Cible principale ensuite (phases 2–3) : le régime pilote 10 dB, où il reste 2,7 à 5,9 bps/Hz après LMMSE.
