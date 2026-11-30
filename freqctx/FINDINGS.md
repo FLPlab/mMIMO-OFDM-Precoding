@@ -1861,6 +1861,15 @@ Chaîne v0 (encodeur + v2 + passe au-delà de 20 dB), W sur 1 SC sur s interpol�
 - **En CSI estimé, la règle réglée en CSI parfait est trop prudente** : recalée dans la chaîne réelle, elle divise le calcul par ~2 pour < 0,25 % de perte moyenne. UMi/UMa restent proches (oracle s ≈ 3-6) ; RMa et les sites tolèrent s = 16-18.
 - Réserve : un couple (α0, γ) par SNR pilote (le SNR pilote pourrait entrer dans la règle) ; τ_rms estimé par un sondeur LMMSE générique, pas par l'encodeur.
 
+### BER avec modulation, chaîne complète depuis les pilotes (`experiments/phase19_ber_v0.py`, `fig8_ber_v0.py`, `results/phase19/ber_v0.json`, figure `results/presentation/2026-12-01/fig8_ber`)
+Même simulation de symboles que phase 14 (QAM Gray QPSK-256, démodulation dure, modulation adaptative par flux, BER cible 1e-3, non codé) ; précodeurs : v0, v2 seul, LMMSE + WMMSE robuste 100 it., Wiener + WMMSE, LMMSE + RZF, MRT ; UMi + 3 sites, pilote 0/10/20 dB, 0-30 dB. Débit transmis à 10 / 20 / 30 dB, pilote 10 dB (v0 | Wiener + WMMSE | LMMSE + WMMSE robuste | LMMSE + RZF) :
+- UMi : 5,42 / 10,52 / 15,27 | 5,38 / 10,10 / 13,44 | 5,28 / 9,57 / 13,18 | 1,71 / 2,73 / 4,94
+- St-Catherine : 5,78 / 13,78 / 21,04 | 5,66 / 13,13 / 18,85 | 5,46 / 11,98 / 16,32 | 2,07 / 5,19 / 8,69
+- Décarie : 5,49 / 13,89 / 22,51 | 5,40 / 13,42 / 20,25 | 5,20 / 11,94 / 17,27 | 1,20 / 6,51 / 11,65
+- Ericsson : 5,43 / 15,10 / 24,23 | 5,34 / 14,39 / 22,20 | 5,16 / 12,96 / 18,26 | 2,11 / 9,29 / 14,85
+- **La v0 a le meilleur débit transmis partout** (pilote 0 dB, 30 dB : Ericsson 21,28 contre 17,73 Wiener + WMMSE et 11,90 LMMSE + WMMSE ; pilote 20 dB : égalité avec Wiener + WMMSE à Ericsson, 24,98 contre 24,95). La 2e passe ajoute +0,3 à +0,4 à 30 dB. RZF reste très loin (SINR juste au-dessus du seuil QPSK).
+- Réserve : non codé, gain effectif connu du récepteur ; une graine.
+
 ## Prochaine étape
 (1) 3 graines pour l'attention en fréquence D64. (2) Réduire le coût. (3) Bootstrap sur les tirages. (4) Faire le point avant d'aller plus loin (pilote 20 dB, vieillissement, M64).
 Cible principale ensuite (phases 2–3) : le régime pilote 10 dB, où il reste 2,7 à 5,9 bps/Hz après LMMSE.
