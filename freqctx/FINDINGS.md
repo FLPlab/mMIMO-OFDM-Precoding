@@ -1870,6 +1870,10 @@ Même simulation de symboles que phase 14 (QAM Gray QPSK-256, démodulation dure
 - **La v0 a le meilleur débit transmis partout** (pilote 0 dB, 30 dB : Ericsson 21,28 contre 17,73 Wiener + WMMSE et 11,90 LMMSE + WMMSE ; pilote 20 dB : égalité avec Wiener + WMMSE à Ericsson, 24,98 contre 24,95). La 2e passe ajoute +0,3 à +0,4 à 30 dB. RZF reste très loin (SINR juste au-dessus du seuil QPSK).
 - Réserve : non codé, gain effectif connu du récepteur ; une graine.
 
+### Encodeur + précodeur entraînés sur UMi seul contre le mélange 3GPP (`experiments/phase19_v2_umi_only_train.py`, `_eval.py`, `results/phase19/v2_umi_only.json`)
+Base v2 réentraînée à l'identique (80 000 pas, pilote U(0, 20), puissances réelles, même nombre total de tirages) sur UMi seul ; évaluée sans 2e passe, mêmes tirages que phase 19. Pilote 20 dB, 20 / 30 dB, mélange | UMi seul : UMi 17,50 / 25,69 | 17,52 / 25,75 ; UMa 17,72 / 25,89 | 17,73 / 25,96 ; RMa 17,66 / 25,81 | 17,66 / 25,86 ; St-Catherine 21,96 / 31,49 | 22,03 / 31,76 ; Décarie 22,71 / 33,11 | 22,79 / 33,24 ; Ericsson 24,24 / 34,50 | 24,34 / 34,95 (même constat à pilote 0 et 10 dB).
+- **Le mélange de scénarios 3GPP n'apporte rien de mesurable**, ni en 3GPP (±0,07) ni sur les sites (UMi seul légèrement au-dessus, +0,1 à +0,45 à 30 dB, une graine : le signal sûr est l'absence de perte). Même conclusion que pour le précodeur seul (UMa seul ≈ mélange) : ce qui compte est la couverture des situations, pas le nom du scénario.
+
 ## Prochaine étape
 (1) 3 graines pour l'attention en fréquence D64. (2) Réduire le coût. (3) Bootstrap sur les tirages. (4) Faire le point avant d'aller plus loin (pilote 20 dB, vieillissement, M64).
 Cible principale ensuite (phases 2–3) : le régime pilote 10 dB, où il reste 2,7 à 5,9 bps/Hz après LMMSE.
