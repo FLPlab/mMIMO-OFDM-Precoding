@@ -245,6 +245,8 @@ RZF : débit perdu face à nous & & $-10$ (St-Cath.) ; $-5$ (Ericsson) & $-16$\\
   \item Porteuse 5G de 100\,MHz à 30\,kHz : 273 blocs $\times$ 12 = 3\,276 sous-porteuses ; créneau de 0,5\,ms.
   \item Un précodeur par sous-porteuse et par créneau : 3\,276 précodeurs toutes les 0,5\,ms.
   \item Avec le pas $s=3$ (1 SC sur 3, puis interpolation) : \nous{1\,092 précodeurs par créneau}, soit 2,2\,M par seconde.
+  \item Le circuit traite les SC par paquets de 64 : repliée, 8\,441 cycles par paquet à 292\,MHz = 28,9\,\textmu s.
+  \item En 0,5\,ms : $500/28{,}9=17{,}3$ paquets $\times$ 64 = \nous{1\,106 SC $\ge$ 1\,092} : une instance suffit pour la bande.
 \end{itemize}
 
 \textbf{ART adapté au FPGA}
@@ -297,12 +299,13 @@ Repliée, 8 couches & idem & 26,6 & 8\,991 & $\approx1\,200$ & 703\,k (54\,\%, e
 \par\smallskip\footnotesize Besoin : 100\,MHz à 30\,kHz = 3\,276 SC ; créneau de 0,5\,ms ; au pas 3, 1\,092 précodeurs par créneau. Replié : 8 cycles par jeton au lieu de 1 (8$\times$ moins de matériel). % : part des LUT de l'U280 (1,30\,M). SC par créneau pour une instance, à 292\,MHz (routé) ou à la fréquence estimée.
 
 \end{center}
-\textbf{Démarche} (2 couches, 64 SC ; LUT estimées en synthèse sauf mention « routé »)
+\textbf{Démarche} (2 couches ; cycles pour un paquet de 64 SC ; LUT estimées en synthèse sauf mention « routé »)
 \begin{center}\small
 \begin{tabular}{@{}llrrr@{}}
 \toprule
 Étape & Changement & Cycles & DSP & LUT\\
 \midrule
+Mémoire (chaîne du labo) & un précodeur à la fois, poids partagés sur DSP, 100\,MHz & 1\,600 / précodeur & 1\,555 & 42\,k\\
 Départ & C++ direct & 7,05\,M & 1\,802 & 83\,k\\
 Couche par couche & un circuit réutilisé & 1,06\,M & 364 & 90\,k\\
 Déroulée & une chaîne de 13 étages, flux continu & 1\,341 & 2\,147 & 299\,k\\

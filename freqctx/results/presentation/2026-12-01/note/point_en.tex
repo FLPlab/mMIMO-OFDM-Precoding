@@ -243,6 +243,8 @@ RZF: rate lost vs ours & & $-10$ (St-Cath.); $-5$ (Ericsson) & $-16$\\
   \item 5G carrier of 100\,MHz at 30\,kHz: 273 blocks $\times$ 12 = 3\,276 subcarriers; 0.5\,ms slot.
   \item One precoder per subcarrier and per slot: 3\,276 precoders every 0.5\,ms.
   \item With step $s=3$ (1 SC out of 3, then interpolation): \ours{1\,092 precoders per slot}, i.e.\ 2.2\,M per second.
+  \item The circuit processes SC in batches of 64: folded, 8\,441 cycles per batch at 292\,MHz = 28.9\,\textmu s.
+  \item In 0.5\,ms: $500/28.9=17.3$ batches $\times$ 64 = \ours{1\,106 SC $\ge$ 1\,092}: one instance covers the band.
 \end{itemize}
 
 \textbf{ART adapted to FPGA}
@@ -295,12 +297,13 @@ Folded, 8 layers & same & 26.6 & 8\,991 & $\approx1\,200$ & 703\,k (54\%, est.) 
 \par\smallskip\footnotesize Need: 100\,MHz at 30\,kHz = 3\,276 SC; 0.5\,ms slot; with step 3, 1\,092 precoders per slot. Folded: 8 cycles per token instead of 1 (8$\times$ less hardware). \%: share of the U280 LUTs (1.30\,M). SC per slot for one instance, at 292\,MHz (routed) or at the estimated clock.
 
 \end{center}
-\textbf{Steps} (2 layers, 64 SC; LUT from synthesis estimates unless ``routed'')
+\textbf{Steps} (2 layers; cycles per batch of 64 SC; LUT from synthesis estimates unless ``routed'')
 \begin{center}\small
 \begin{tabular}{@{}llrrr@{}}
 \toprule
 Step & Change & Cycles & DSP & LUT\\
 \midrule
+Thesis (lab pipeline) & one precoder at a time, shared weights on DSP, 100\,MHz & 1\,600 / precoder & 1\,555 & 42\,k\\
 Start & plain C++ & 7.05\,M & 1\,802 & 83\,k\\
 Layer by layer & one reused circuit & 1.06\,M & 364 & 90\,k\\
 Unrolled & a chain of 13 stages, continuous flow & 1\,341 & 2\,147 & 299\,k\\
