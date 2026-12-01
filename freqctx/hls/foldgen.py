@@ -29,17 +29,23 @@ from hls.intref import F
 
 class FoldArch(Arch):
     fold: int = 8
+    preq: bool = False      # --preq : entrees des couches a, b, f1, f2 quantifiees par le producteur (voir FoldStages)
 
     @staticmethod
-    def make(fold, nsc=64, cmul="dsp"):
+    def make(fold, nsc=64, cmul="dsp", preq=False):
         assert fold >= 2 and fold & (fold - 1) == 0, "S doit etre une puissance de 2 >= 2"
         a = FoldArch("fold", dataflow=True, unrolled=True, ant=max(1, 4 // fold), nsc=nsc, cmul=cmul)
-        a.fold = fold
+        a.fold, a.preq = fold, preq
         return a
 
 
 def ceil_div(a, b):
     return -(-a // b)
+
+
+def qcall(st, x):
+    """Quantification d'entree de la couche dense de struct st (mode preq : faite par le producteur)."""
+    return f"quant<{st}::QM, {st}::QS, {st}::LIM, {st}::in_t>({x})"
 
 
 def rom(name, a, ctype="int"):
@@ -102,19 +108,16 @@ class FoldDense:
             post, shift_y = f"""                if (o < {self.nout}) {{
 {io['post_out']}                }}
 """, ""
-        return f"""
-static void dense_{self.tag}({io['in_sig']}{io.get('extra_sig', '')}{io['out_sig']}) {{
-#pragma HLS INLINE off
-{rom('WF', self.WF)}{rom('MF', self.MF)}{rom('SF', self.SF)}{rom('BF', self.BF)}    {s}::in_t xq_cur[{self.nin}], xq_nxt[{NP}]; act_t xr[{NP}];
-#pragma HLS ARRAY_PARTITION variable=xq_cur complete
-#pragma HLS ARRAY_PARTITION variable=xq_nxt complete
-#pragma HLS ARRAY_PARTITION variable=xr complete
-{yr_decl}{io.get('post_decl', '')}    for (int it = 0; it < (NTOK + 1) * {S}; it++) {{
-#pragma HLS PIPELINE II=1
-        const int tok = it / {S}, s = it % {S};
-        if (s == 0 && tok < NTOK) {{
-{io['in_read']}        }}
-        {s}::in_t q[{self.QN}];
+        if io.get('preq'):
+            # entree deja quantifiee par le producteur : lue dans xq_nxt a s = 0, passee dans xq_cur a s = S - 1
+            decl = (f"    {s}::in_t xq_cur[{self.nin}], xq_nxt[{self.nin}];\n"
+                    f"#pragma HLS ARRAY_PARTITION variable=xq_cur complete\n#pragma HLS ARRAY_PARTITION variable=xq_nxt complete\n")
+            qstage = ""
+        else:
+            decl = (f"    {s}::in_t xq_cur[{self.nin}], xq_nxt[{NP}]; act_t xr[{NP}];\n"
+                    f"#pragma HLS ARRAY_PARTITION variable=xq_cur complete\n#pragma HLS ARRAY_PARTITION variable=xq_nxt complete\n"
+                    f"#pragma HLS ARRAY_PARTITION variable=xr complete\n")
+            qstage = f"""        {s}::in_t q[{self.QN}];
 #pragma HLS ARRAY_PARTITION variable=q complete
         for (int u = 0; u < {self.QN}; u++) {{                                // quantification du token tok : tranche en tete de xr
 #pragma HLS UNROLL
@@ -128,7 +131,16 @@ static void dense_{self.tag}({io['in_sig']}{io.get('extra_sig', '')}{io['out_sig
 #pragma HLS UNROLL
             xq_nxt[{NP - self.QN} + u] = q[u];
         }}
-{io.get('pre_mac', '')}        if (tok >= 1) {{                                                 // sorties du token tok - 1 (tranche s)
+"""
+        return f"""
+static void dense_{self.tag}({io['in_sig']}{io.get('extra_sig', '')}{io['out_sig']}) {{
+#pragma HLS INLINE off
+{rom('WF', self.WF)}{rom('MF', self.MF)}{rom('SF', self.SF)}{rom('BF', self.BF)}{decl}{yr_decl}{io.get('post_decl', '')}    for (int it = 0; it < (NTOK + 1) * {S}; it++) {{
+#pragma HLS PIPELINE II=1
+        const int tok = it / {S}, s = it % {S};
+        if (s == 0 && tok < NTOK) {{
+{io['in_read']}        }}
+{qstage}{io.get('pre_mac', '')}        if (tok >= 1) {{                                                 // sorties du token tok - 1 (tranche s)
             {yt} yv[{self.OS}];
 #pragma HLS ARRAY_PARTITION variable=yv complete
             for (int oo = 0; oo < {self.OS}; oo++) {{
@@ -262,7 +274,8 @@ static void normalize_fin(hls::stream<n2_sc_t>& n2_in, hls::stream<ri_sc_t>& ri_
         return fd.source(self.a, io)
 
     # -- LayerNorm en deux processus -------------------------------------------------------------------------------
-    def layernorm(self, i, ln: LayerNormGen):
+    def layernorm(self, i, ln: LayerNormGen, cons=None):
+        """cons = (struct de a, de b, de f1) : en mode preq, ln2 emet les trois versions quantifiees de x."""
         S, W = self.S, self.W
         LS = ceil_div(32, S)
         sh = 5                                                         # D2 = 32
@@ -303,7 +316,7 @@ static void ln1_{i}(hls::stream<tok_t>& e_in, hls::stream<ln_t>& out) {{
     }}
 }}
 
-static void ln2_{i}(hls::stream<ln_t>& in, hls::stream<x_t>& xa, hls::stream<x_t>& xb, hls::stream<x_t>& xt,
+""" + (self._ln2_preq(i, WL, BL, LS, cons) if self.a.preq else f"""static void ln2_{i}(hls::stream<ln_t>& in, hls::stream<x_t>& xa, hls::stream<x_t>& xb, hls::stream<x_t>& xt,
                   hls::stream<tok_t>& e_res) {{
 #pragma HLS INLINE off
 {rom('WL', WL)}{rom('BL', BL)}    ln_t cur; x_t x;
@@ -332,6 +345,50 @@ static void ln2_{i}(hls::stream<ln_t>& in, hls::stream<x_t>& xa, hls::stream<x_t
         }}
     }}
 }}
+""")
+
+    def _ln2_preq(self, i, WL, BL, LS, cons):
+        """ln2 en mode preq : x = LN(e) (+ ef) quantifie par a, b et f1 a la production (memes valeurs que la
+        quantification faite par chaque consommateur : bit a bit identique), tokens de 5-9 bits au lieu de act_t."""
+        S = self.S
+        sa, sb, sf = cons
+        def q3(v, n):
+            return f"qa.v[{n}] = {qcall(sa, v)}; qb.v[{n}] = {qcall(sb, v)}; qt.v[{n}] = {qcall(sf, v)};"
+        return f"""
+static void ln2_{i}(hls::stream<ln_t>& in, hls::stream<qxa{i}_t>& xa, hls::stream<qxb{i}_t>& xb,
+                  hls::stream<qxt{i}_t>& xt, hls::stream<tok_t>& e_res) {{
+#pragma HLS INLINE off
+{rom('WL', WL)}{rom('BL', BL)}    ln_t cur; qxa{i}_t qa; qxb{i}_t qb; qxt{i}_t qt;
+    for (int it = 0; it < NTOK * {S}; it++) {{
+#pragma HLS PIPELINE II=1
+        const int s = it % {S};
+        if (s == 0) cur = in.read();
+        for (int u = 0; u < {LS}; u++) {{
+#pragma HLS UNROLL
+            const int n = s * {LS} + u;
+            if (n < D2) {{
+                act_t c = cur.v[n] - cur.mu;
+                act_t xv = rsh<FRAC>(rsh<FRAC>(c * cur.inv) * (LN_{i}::w_t)WL[u][s]) + BL[u][s];
+                {q3('xv', 'n')}
+            }}
+        }}
+        if (s == {S} - 1) {{
+            for (int u = 0; u < 3; u++) {{
+#pragma HLS UNROLL
+                act_t xv = cur.ef[u];
+                {q3('xv', 'D2 + u')}
+            }}
+            xa.write(qa); xb.write(qb); xt.write(qt);
+            tok_t e;
+            for (int n = 0; n < D2; n++) {{
+#pragma HLS UNROLL
+                e.v[n] = cur.v[n];
+            }}
+            e.ef[0] = cur.ef[0]; e.ef[1] = cur.ef[1]; e.ef[2] = cur.ef[2];
+            e_res.write(e);
+        }}
+    }}
+}}
 """
 
     # -- projections a et b : quantification de sortie et bloc des 16 tokens par sous-porteuse (emis au dernier token) --
@@ -340,16 +397,18 @@ static void ln2_{i}(hls::stream<ln_t>& in, hls::stream<x_t>& xa, hls::stream<x_t
     def proj(self, i, dg: DenseGen, q: QuantGen, which):
         fd = FoldDense(dg, self.S, "x", "block")
         typ = f"q{which}_sc_{i}"
+        pq = self.a.preq
         io = dict(
-            in_sig="hls::stream<x_t>& x_in, ",
+            preq=pq,
+            in_sig=f"hls::stream<qx{which}{i}_t>& x_in, " if pq else "hls::stream<x_t>& x_in, ",
             out_sig=f"hls::stream<{typ}>& r_out, hls::stream<{typ}>& i_out",
             post_decl=f"    {q.ctype} br[NT][D], bi[NT][D];\n#pragma HLS ARRAY_PARTITION variable=br complete dim=0\n"
                       f"#pragma HLS ARRAY_PARTITION variable=bi complete dim=0\n",
-            in_read="""            x_t x = x_in.read();
-            for (int n = 0; n < NIN; n++) {
+            in_read=f"""            {f"qx{which}{i}_t" if pq else "x_t"} x = x_in.read();
+            for (int n = 0; n < NIN; n++) {{
 #pragma HLS UNROLL
-                xr[n] = x.v[n];
-            }
+                {"xq_nxt" if pq else "xr"}[n] = x.v[n];
+            }}
 """,
             post_out=f"""                    const int t = (tok - 1) % NT;
                     {q.ctype} yq = {q.call('y')};
@@ -375,16 +434,20 @@ static void ln2_{i}(hls::stream<ln_t>& in, hls::stream<x_t>& xa, hls::stream<x_t
         S = self.S
         CS = ceil_div(16, S)
         qa, qb = ffn.qa.ctype, ffn.qb.ctype
+        pq, sf = self.a.preq, ffn.f1.struct
+        xt_t, f_t = (f"qxt{i}_t", f"qf{i}_t") if pq else ("x_t", "f_t")
+        # mode preq : t quantifie par f1 a la production ((act_t) : meme troncature que le rangement dans f_t)
+        tq = (lambda v: qcall(sf, f"(act_t){v}")) if pq else (lambda v: v)
         return f"""
-static void tri_{i}(hls::stream<x_t>& x_in, hls::stream<qa_sc_{i}>& ar_in, hls::stream<qa_sc_{i}>& ai_in,
-                  hls::stream<qb_sc_{i}>& br_in, hls::stream<qb_sc_{i}>& bi_in, hls::stream<f_t>& out) {{
+static void tri_{i}(hls::stream<{xt_t}>& x_in, hls::stream<qa_sc_{i}>& ar_in, hls::stream<qa_sc_{i}>& ai_in,
+                  hls::stream<qb_sc_{i}>& br_in, hls::stream<qb_sc_{i}>& bi_in, hls::stream<{f_t}>& out) {{
 #pragma HLS INLINE off
     {qa} ar[NT][D], ai[NT][D]; {qb} br[NT][D], bi[NT][D];
 #pragma HLS ARRAY_PARTITION variable=ar complete dim=0
 #pragma HLS ARRAY_PARTITION variable=ai complete dim=0
 #pragma HLS ARRAY_PARTITION variable=br complete dim=0
 #pragma HLS ARRAY_PARTITION variable=bi complete dim=0
-    f_t f;
+    {f_t} f;
     for (int it = 0; it < NTOK * {S}; it++) {{
 #pragma HLS PIPELINE II=1
         const int tok = it / {S}, s = it % {S}, t = tok % NT, j = t / K, k = t % K;
@@ -399,7 +462,7 @@ static void tri_{i}(hls::stream<x_t>& x_in, hls::stream<qa_sc_{i}>& ar_in, hls::
                     }}
                 }}
             }}
-            x_t x = x_in.read();
+            {xt_t} x = x_in.read();
             for (int n = 0; n < NIN; n++) {{
 #pragma HLS UNROLL
                 f.v[n] = x.v[n];
@@ -416,7 +479,7 @@ static void tri_{i}(hls::stream<x_t>& x_in, hls::stream<qa_sc_{i}>& ar_in, hls::
                     ti += ar[j * K + l][c] * bi[l * K + k][c] + ai[j * K + l][c] * br[l * K + k][c];
                 }}
                 ap_int<{ffn.tracc + 17}> tmr = tr * (ap_int<17>)TM{i}, tmi = ti * (ap_int<17>)TM{i};
-{self.a.bind_fabric('tmr')}{self.a.bind_fabric('tmi')}                f.v[NIN + c] = rsh<TS{i}>(tmr); f.v[NIN + D + c] = rsh<TS{i}>(tmi);
+{self.a.bind_fabric('tmr')}{self.a.bind_fabric('tmi')}                f.v[NIN + c] = {tq(f"rsh<TS{i}>(tmr)")}; f.v[NIN + D + c] = {tq(f"rsh<TS{i}>(tmi)")};
             }}
         }}
         if (s == {S} - 1) out.write(f);
@@ -427,17 +490,22 @@ static void tri_{i}(hls::stream<x_t>& x_in, hls::stream<qa_sc_{i}>& ar_in, hls::
     # -- FFN : f1 (GELU en sortie) puis f2 (residuel) -------------------------------------------------------------------
     def ffn(self, i, ffn):
         hid = ffn.f1.nout
+        pq, s2 = self.a.preq, ffn.f2.struct
+        f_t, h_t, xv = (f"qf{i}_t", f"qh{i}_t", "xq_nxt") if pq else ("f_t", "h_t", "xr")
         f1 = FoldDense(ffn.f1, self.S, "f", "gelu")
         io1 = dict(
-            in_sig="hls::stream<f_t>& f_in, ", out_sig="hls::stream<h_t>& h_out",
-            in_read=f"""            f_t f = f_in.read();
+            preq=pq,
+            in_sig=f"hls::stream<{f_t}>& f_in, ", out_sig=f"hls::stream<{h_t}>& h_out",
+            in_read=f"""            {f_t} f = f_in.read();
             for (int n = 0; n < NIN + D2; n++) {{
 #pragma HLS UNROLL
-                xr[n] = f.v[n];
+                {xv}[n] = f.v[n];
             }}
 """,
-            post_val="                    val = gelu(y);\n",
-            emit=f"""                h_t h;
+            # mode preq : sortie GELU quantifiee par f2 a la production
+            post_val=f"                    val = {qcall(s2, 'gelu(y)')};\n" if pq else "                    val = gelu(y);\n",
+            yr_type=f"{s2}::in_t" if pq else "act_t",
+            emit=f"""                {h_t} h;
                 for (int n = 0; n < {hid}; n++) {{
 #pragma HLS UNROLL
                     h.v[n] = yr[n];
@@ -446,12 +514,13 @@ static void tri_{i}(hls::stream<x_t>& x_in, hls::stream<qa_sc_{i}>& ar_in, hls::
 """)
         f2 = FoldDense(ffn.f2, self.S, "h", "res")
         io2 = dict(
-            in_sig="hls::stream<h_t>& h_in, hls::stream<tok_t>& e_res, ", out_sig="hls::stream<tok_t>& e_out",
+            preq=pq,
+            in_sig=f"hls::stream<{h_t}>& h_in, hls::stream<tok_t>& e_res, ", out_sig="hls::stream<tok_t>& e_out",
             post_decl="    tok_t er;\n",
-            in_read=f"""            h_t h = h_in.read();
+            in_read=f"""            {h_t} h = h_in.read();
             for (int n = 0; n < {hid}; n++) {{
 #pragma HLS UNROLL
-                xr[n] = h.v[n];
+                {xv}[n] = h.v[n];
             }}
 """,
             pre_mac="        if (s == 0 && tok >= 1) er = e_res.read();                       // token tok - 1 (residuel)\n",
@@ -530,7 +599,11 @@ struct c_sc_t {{ cq_t r[K][K], i[K][K]; }};
         for i, (p, f) in enumerate(self.blocks):
             s += f"\n// Les 16 tokens quantifies d'une sous-porteuse (un element de stream <= 4096 bits).\n"
             s += f"struct qa_sc_{i} {{ {p.qa.ctype} v[NT][D]; }};\nstruct qb_sc_{i} {{ {p.qb.ctype} v[NT][D]; }};\n"
-            s += fs.layernorm(i, p.ln) + fs.proj(i, p.da, p.qa, "a") + fs.proj(i, p.db, p.qb, "b") + fs.tri(i, f) + fs.ffn(i, f)
+            if a.preq:                     # tokens quantifies a la production (entrees de a, b, f1, f2)
+                s += (f"struct qxa{i}_t {{ {p.da.struct}::in_t v[NIN]; }};\nstruct qxb{i}_t {{ {p.db.struct}::in_t v[NIN]; }};\n"
+                      f"struct qxt{i}_t {{ {f.f1.struct}::in_t v[NIN]; }};\nstruct qf{i}_t {{ {f.f1.struct}::in_t v[NIN + D2]; }};\n"
+                      f"struct qh{i}_t {{ {f.f2.struct}::in_t v[{f.f1.nout}]; }};\n")
+            s += fs.layernorm(i, p.ln, (p.da.struct, p.db.struct, f.f1.struct)) + fs.proj(i, p.da, p.qa, "a") + fs.proj(i, p.db, p.qb, "b") + fs.tri(i, f) + fs.ffn(i, f)
         s += fs.read() + CombineGen(self.W).source(a)
         return s + "\n" + self.top()
 
@@ -558,9 +631,12 @@ struct c_sc_t {{ cq_t r[K][K], i[K][K]; }};
         # toutes les S cycles, lu avant l'ecriture suivante) ; relais x -> tri et e -> f2 : >= NT tokens d'attente -> 32
         streams += [("tok_t", f"e{c}", 1) for c in range(nl + 1)]
         for i in range(nl):
-            streams += [("ln_t", f"l{i}", 1), ("x_t", f"xa{i}", 1), ("x_t", f"xb{i}", 1), ("x_t", f"xt{i}", 32),
+            pq = a.preq
+            streams += [("ln_t", f"l{i}", 1), (f"qxa{i}_t" if pq else "x_t", f"xa{i}", 1),
+                        (f"qxb{i}_t" if pq else "x_t", f"xb{i}", 1), (f"qxt{i}_t" if pq else "x_t", f"xt{i}", 32),
                         ("tok_t", f"er{i}", 32), (f"qa_sc_{i}", f"ar{i}", 1), (f"qa_sc_{i}", f"ai{i}", 1),
-                        (f"qb_sc_{i}", f"br{i}", 1), (f"qb_sc_{i}", f"bi{i}", 1), ("f_t", f"f{i}", 1), ("h_t", f"h{i}", 1)]
+                        (f"qb_sc_{i}", f"br{i}", 1), (f"qb_sc_{i}", f"bi{i}", 1), (f"qf{i}_t" if pq else "f_t", f"f{i}", 1),
+                        (f"qh{i}_t" if pq else "h_t", f"h{i}", 1)]
         for typ, name, depth in streams:
             s += f"    hls::stream<{typ}> {name};\n#pragma HLS STREAM variable={name} depth={depth}\n"
         s += ("    normalize_acc(mr, mi, ex, m_s, n2_s);\n    normalize_fin(n2_s, ri_s, pdb_s);\n"

@@ -1924,6 +1924,12 @@ xcu280, Vitis HLS 2022.2 + Vivado hors contexte, M = 64, K = 4, St-Catherine (20
 - Confirme sur FPGA la conclusion du modèle de Moons (avantage à débit égal face à WMMSE, pas face à RZF).
 - Réserves : SAIF couvre 40-59 % des nets (vectorless : 3,9 / 7,0 / 4,2 W, surestime WMMSE) ; WMMSE ne tient pas 3,4 ns (263 MHz ; moins de partage d'opérateurs l'améliorerait) ; cycles à 35 et 220 it. extrapolés (512 cycles/it. par construction) ; b = 13 synthétisé seulement ; canal parfait mono-porteuse ; un interblocage de FIFO dans RZF trouvé par la cosimulation et corrigé. La version 8 couches repliée n'est pas encore routée (synthèse à court de mémoire).
 
+### FPGA : quantification par le producteur (`--preq`) et version déroulée (`hls/foldgen.py`, `hls/README.md`)
+- **`--preq`** (fold S = 8, 2 couches) : les entrées des couches denses sont quantifiées une fois par la couche qui les produit (b + 1 bits) au lieu de circuler en 18-19 bits et d'être quantifiées à l'arrivée. Même fonction sur la même valeur : bit à bit identique, aucune perte de débit (cosimulation RTL réussie sur 1 024 SC).
+- Après routage : 64,4 k LUT (−14 %), 100 k FF, 422 DSP, 292 MHz (contre 300), puissance dynamique 4,25 W (SAIF, contre 4,58) → **1,92 µJ par précodeur (contre 2,05)**, toujours ~2× moins que WMMSE à débit égal (3,84-4,37 µJ).
+- **Version déroulée/pipelinée (stream)** : cosimulation RTL réussie, **1 127 cycles par lot de 64 SC** (contre 8 441 en fold, 7,5× plus rapide par instance) ; placement-routage en attente (mémoire de srvgrm07).
+- 8 couches repliée : synthèse relancée (deux tentatives tuées par manque de mémoire sur srvgrm07, 31 Go partagés avec les P&R).
+
 ## Prochaine étape
 (1) 3 graines pour l'attention en fréquence D64. (2) Réduire le coût. (3) Bootstrap sur les tirages. (4) Faire le point avant d'aller plus loin (pilote 20 dB, vieillissement, M64).
 Cible principale ensuite (phases 2–3) : le régime pilote 10 dB, où il reste 2,7 à 5,9 bps/Hz après LMMSE.
