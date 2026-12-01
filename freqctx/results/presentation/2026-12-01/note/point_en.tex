@@ -1,0 +1,221 @@
+% Meeting support, 1 Dec. 2026 (F. Leduc-Primeau). French version: point_fr.tex.
+% Build: latexmk -pdf point_en.tex. Numbers: freqctx/FINDINGS.md (phases 13-19).
+\documentclass[10pt,a4paper]{article}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}
+\usepackage[margin=2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,multirow,enumitem,graphicx,hyperref,xcolor}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{algorithm,algpseudocode}
+\setlist{itemsep=0pt,topsep=2pt,parsep=0pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{3pt}
+\hypersetup{colorlinks,linkcolor=black,urlcolor=blue!50!black,citecolor=blue!50!black}
+\newcommand{\Hm}{\mathbf{H}}\newcommand{\Gm}{\mathbf{G}}\newcommand{\Wm}{\mathbf{W}}
+\newcommand{\Cm}{\mathbf{C}}\newcommand{\Em}{\mathbf{E}}\newcommand{\I}{\mathbf{I}}
+\newcommand{\h}{\mathbf{h}}\newcommand{\w}{\mathbf{w}}\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\ours}[1]{\textbf{#1}}
+
+\title{\vspace{-1.4cm}Learned MU-MIMO OFDM precoder from uplink pilots\\[2pt]\large Progress, 1 December 2026}
+\author{}\date{}
+
+\begin{document}
+\maketitle\vspace{-1.6cm}
+
+\section*{In short}
+\begin{itemize}
+  \item The network only predicts a $K\times K$ matrix per subcarrier; $\Wm=\Hm^H\Cm$. No inversion, no division.
+  \item Zero-shot (trained on 3GPP only): on par with converged WMMSE on the 3 lab sites, up to 30\,dB.
+  \item From pilots: ahead of the best classical chain in 17 of 18 cases (bootstrap, 95\%).
+  \item Energy at equal rate: better than R-WMMSE when WMMSE needs many iterations (hard channel, massive); RZF stays cheaper.
+\end{itemize}
+
+%=====================================================================
+\section{What we compute}
+One subcarrier: $\Hm\in\mathbb{C}^{K\times M}$ ($K$ users, $M$ antennas), total power $\|\Wm\|_F^2=P$, sum rate $R=\sum_k\log_2(1+\mathrm{SINR}_k)$.
+
+\begin{center}\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+Step & Computation & Size & Learned?\\
+\midrule
+1. Gram & $\Gm=\Hm\Hm^H$ (rows of $\Hm$ normalised) & $K\times K$ & no\\
+2. Pair network & $\Cm_1=f_\theta(\Gm,\mathrm{SNR})$ & $K\times K$ & \ours{yes}, 8 layers\\
+3. Second pass (if SNR $>20$\,dB) & $\Cm_2=\Cm_1+\Delta_\phi(\Gm,\Gm\Cm_1,\mathrm{SNR})$ & $K\times K$ & \ours{yes}, 4 layers\\
+4. Precoder & $\Wm=\nu\,\Hm^H\Cm$, $\ \nu$ such that $\|\Wm\|_F^2=P$ & $M\times K$ & no\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Why read $\Gm$ and predict $\Cm$.} The part of $\Wm$ outside the range of $\Hm^H$ spends power without changing any SINR, so $\Wm=\Hm^H\Cm$ at the optimum. Then $\Hm\Wm=\Gm\Cm$: the rate depends on $(\Gm,\Cm,\sigma^2)$ only.
+\begin{center}\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+& Read $\Hm$ & \ours{Read $\Gm=\Hm\Hm^H$}\\
+\midrule
+Input size ($M=64$, $K=4$) & $4\times64$ & $4\times4$\\
+Depends on $M$ & yes & no: same weights for $M=8$ and $64$\\
+Information lost (perfect CSI) & --- & none\\
+Measured in massive & $\approx50\%$ of RZF & $=$ converged WMMSE\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+%=====================================================================
+\section{The pair network}
+Close to a transformer, but not a standard one: softmax attention is replaced by a product over users.
+\begin{center}\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+& Standard transformer & \ours{Our network}\\
+\midrule
+Tokens & one per element & one per user pair $(j,k)$: $K^2=16$\\
+Mixing & attention $\mathrm{softmax}(QK^T)V$ & triangular product (below)\\
+Rest & LayerNorm, FFN, residual & same\\
+Meaning & --- & matrix product $\approx$ one inversion step\\
+\bottomrule
+\end{tabular}
+\end{center}
+One layer, $\mathbf{x}_{jk}$ = normalised state of token $(j,k)$:
+\begin{equation*}
+  \mathbf{m}_{jk}=\frac1K\sum_{l=1}^K a(\mathbf{x}_{jl})\odot b(\mathbf{x}_{lk}),
+  \qquad
+  \mathbf{e}_{jk}\leftarrow\mathbf{e}_{jk}+\mathrm{FFN}([\mathbf{x}_{jk},\mathbf{m}_{jk}]),
+  \qquad C_{jk}=\mathbf{w}^T\mathbf{e}_{jk}\ \text{(output)}.
+\end{equation*}
+\begin{itemize}
+  \item $\sum_l(\cdot)_{jl}(\cdot)_{lk}$ is a matrix product: the network has the steps of an iterative inversion (Neumann, Newton--Schulz).
+  \item Same weights for the 16 pairs and all subcarriers: 44.6\,k parameters, but MAC $\approx16\times$ parameters.
+  \item Same mixing as Edge Transformers \cite{bergen2021} and AlphaFold's triangular update \cite{jumper2021}.
+  \item St-Catherine: lab transformer 348\,k param.\ $\to$ 23.0\,bps/Hz; 1.8\,M $\to$ 24.5; \ours{ours 44\,k $\to$ 27.0} (WMMSE 300: 26.9).
+\end{itemize}
+
+%=====================================================================
+\section{The second pass}
+\begin{algorithm}[h]
+\caption{Precoder with second pass (one subcarrier)}
+\begin{algorithmic}[1]
+\State $\Gm\gets\Hm\Hm^H$
+\State $\Cm\gets f_\theta(\Gm,\mathrm{SNR})$ \Comment{base, 8 layers, frozen}
+\If{SNR $>20$\,dB}
+  \State $\Em\gets\Gm\Cm$ \Comment{effective channel: $E_{kj}=\h_k\w_j$, interference off the diagonal}
+  \State $\Cm\gets\Cm+\Delta_\phi(\Gm,\Em,\mathrm{SNR})$ \Comment{correction, 4 layers}
+\EndIf
+\State $\Wm\gets\nu\,\Hm^H\Cm$
+\end{algorithmic}
+\end{algorithm}
+\textbf{Why it helps}
+\begin{itemize}
+  \item The base leaves $\approx0.5\%$ error on $\Cm$: residual interference floors near $-45$\,dB.
+  \item The floor only costs rate when the target SINR exceeds it: high SNR, well-conditioned channel.
+  \item $\Em=\Gm\Cm$ measures this interference \emph{exactly}; correcting a measured error is easier than recomputing.
+  \item Iterative refinement, as in numerical linear algebra: a correction accurate to 10\% divides the error by 10, in principle.
+\end{itemize}
+\textbf{Is it a loop?} No: one correction at run time. It can be repeated with the same weights ($\times2$ to $\times4$, stable).
+\begin{center}\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+30\,dB, perfect CSI, zero-shot & base & \ours{+ 2nd pass} & WMMSE 300\\
+\midrule
+Residual interference (median) & $-46$\,dB & \ours{$-55$\,dB} & $-61$\,dB\\
+St-Catherine & 33.32 & \ours{33.69} & 33.58\\
+D\'ecarie & 34.80 & \ours{35.28} & 35.00\\
+Ericsson & 35.26 & 35.88 ($\times4$: 36.14) & 36.15\\
+\bottomrule
+\end{tabular}
+\end{center}
+Cost: $+363$\,k MAC, only above 20\,dB. Trained after the base (frozen), output initialised to zero. Learning the correction together with the base fails (3 attempts).
+
+%=====================================================================
+\section{Delay-domain channel estimator}
+A channel is a few paths: in the delay domain its energy sits in a few taps, while noise spreads over all of them.
+\begin{equation*}
+  \underbrace{\mathbf{y}_k}_{\text{LS pilots, 153 SC}}
+  \xrightarrow{\ \text{IDFT}\ }\mathbf{g}_k\ (306\text{ taps})
+  \xrightarrow{\ \hat g[t]=\sum_{i=-1}^{1}c_i[t]\,g[t+i]\ }\hat{\mathbf{g}}_k
+  \xrightarrow{\ \text{DFT}\ }\hat\h_k(f)\ (612\text{ SC})
+\end{equation*}
+\begin{itemize}
+  \item Coefficients $c[t]$ from 2 attention layers over taps, shared by all antennas.
+  \item Channel direction 5 to 7.5\,dB better than LMMSE; remaining margin (genie estimator): 0.03 to 0.4\,bps/Hz at 20\,dB.
+\end{itemize}
+
+%=====================================================================
+\section{Classical references}
+\begin{itemize}
+  \item RZF: $\ \Wm=\nu\,\Hm^H(\Gm+\tfrac{K\sigma^2}{P}\I_K)^{-1}$.
+  \item WMMSE \cite{shi2011} in the R-WMMSE form, ``reduced WMMSE'' \cite{zhao2023}: same precoder, iteration in $K\times K$:
+\end{itemize}
+\begin{equation*}
+  \Em=\Gm\Cm,\quad \tau_k=\textstyle\sum_j|E_{kj}|^2+\sigma^2,\quad u_k=\frac{E_{kk}}{\tau_k},\quad \omega_k=\frac{\tau_k}{\tau_k-|E_{kk}|^2},\quad
+  \Cm\gets\nu\,(\mathbf{A}\Gm+\mu\I_K)^{-1}\mathbf{B},
+\end{equation*}
+with $\mathbf{A}=\diag(\omega_k|u_k|^2)$, $\mathbf{B}=\diag(\omega_ku_k)$, $\mu=\frac{\sigma^2}{P}\sum_k\omega_k|u_k|^2$. Written with $\Wm$ (original form), each iteration inverts an $M\times M$ matrix.
+
+\textbf{Which WMMSE reference?} Rate: converged (300 it.) as upper reference, plus 5--30 it.\ (practical). Energy: always at equal rate, with the number of iterations needed to reach us.
+
+%=====================================================================
+\section{Complexity and energy: MIMO and massive MIMO}
+\begin{table}[h]\centering\small
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}lcc@{}}
+\toprule
+$M=64$ & \textbf{MIMO, $K=4$} & \textbf{Massive, $K=8$}\\
+\midrule
+\multicolumn{3}{@{}l}{\emph{MAC per subcarrier}}\\
+RZF & 9.0\,k & 35.9\,k\\
+R-WMMSE & 9.0\,k + 1.1\,k/it. & 36\,k + 7.1\,k/it.\\
+WMMSE, $M\times M$ form & 1.19\,M/it. & 1.33\,M/it.\\
+\ours{Ours, 8 layers} & \ours{738\,k} & \ours{3.03\,M}\\
+\midrule
+\multicolumn{3}{@{}l}{\emph{At equal rate}}\\
+R-WMMSE iterations to reach our rate & 220 (St-Cath.); 85 (Ericsson) & $\approx2000$ at 20\,dB; never at 30\,dB\\
+R-WMMSE MAC at that rate & 254\,k; 104\,k & $\approx14$\,M\\
+Bits: classical / ours & 12--15 / 3--9 & 12 / 8 (assumed)\\
+Energy R-WMMSE (16 bits) / ours & 0.52 / \ours{0.15}\,\textmu J (St-Cath.) & $\approx24$ / \ours{1.29}\,\textmu J\\
+\ours{EE gain} (rate/energy) & \ours{$\times3.3$} St-Cath.\ ($\times2.4$ at measured bits); $\times1.1$ Ericsson & \ours{$\approx\times18$} ($\times2.8$ vs 300 it.)\\
+\midrule
+RZF: rate lost vs ours & $-10$ (St-Cath.); $-5$ (Ericsson) & $-16$\\
+\bottomrule
+\end{tabular}}
+\caption{Lab ASIC energy model \cite{moons2017}, perfect CSI. Ours: bit widths learned by ART ($b+1$). Massive: model not quantised by ART; R-WMMSE energy extrapolated beyond 300 it. FPGA (Alveo U280, routed, measured power), 2 layers, St-Catherine: 1.92\,\textmu J vs 4.37 for WMMSE at the same rate, \ours{$\times2.3$}.}
+\end{table}
+\begin{itemize}
+  \item We do more MAC than R-WMMSE, but on 3 to 9 bits instead of 12 to 15.
+  \item Our cost is fixed; WMMSE's grows with the number of iterations it needs.
+  \item Easy channel (Ericsson): a few WMMSE iterations suffice, on par.
+  \item Hard channel, many users: WMMSE converges slowly, our advantage grows.
+\end{itemize}
+\begin{figure}[h]\centering
+\includegraphics[width=0.92\linewidth]{../fig9_efficacite_energetique.pdf}
+\caption{EE versus achieved rate: compare vertically (equal rate). Labels in French.}
+\end{figure}
+
+%=====================================================================
+\section{Adaptive frequency step}
+$\Wm$ is computed on 1 subcarrier out of $s$ and interpolated:
+\begin{equation*}
+  s=\max\Big\{s\in\{1,3,6,12,24\}:\ s\,\Delta f\le\frac{1}{\alpha_0\,\tau_{\mathrm{rms}}\,10^{\gamma\,\mathrm{SNR_{dB}}/10}}\Big\},
+\end{equation*}
+with $\tau_{\mathrm{rms}}$ (delay spread) estimated from the pilots, and $(\alpha_0,\gamma)$ set once on UMi.
+\begin{itemize}
+  \item Example at 20\,dB: UMi ($\tau_{\mathrm{rms}}=108$\,ns) $\to s=3$; Ericsson (12\,ns) $\to s=24$.
+  \item Chain from pilots: compute $\div2$ for less than 0.25\% loss. Applies to classical precoders too.
+\end{itemize}
+
+%=====================================================================
+\section{Limits}
+\begin{itemize}
+  \item Exact under perfect CSI, total power, single-antenna users.
+  \item Not covered: per-antenna power (cf.\ PAPC-WMMSE \cite{zhao2023}), amplifier non-linearity.
+  \item Cost in $K^2$: to watch beyond $K=8$.
+  \item One seed for the base; 3 test sites; angle convention to confirm.
+  \item Energy under perfect CSI; FPGA for the 2-layer model only.
+\end{itemize}
+
+\begin{thebibliography}{9}\small
+\bibitem{shi2011} Q.~Shi, M.~Razaviyayn, Z.-Q.~Luo, C.~He, ``An iteratively weighted MMSE approach to distributed sum-utility maximization for a MIMO interfering broadcast channel,'' \emph{IEEE Trans.\ Signal Process.}, 2011.
+\bibitem{zhao2023} X.~Zhao, S.~Lu, Q.~Shi, Z.-Q.~Luo, ``Rethinking WMMSE: Can its complexity scale linearly with the number of BS antennas?'' \emph{IEEE Trans.\ Signal Process.}, 2023 (arXiv:2205.06225).
+\bibitem{bergen2021} L.~Bergen, T.~O'Donnell, D.~Bahdanau, ``Systematic generalization with edge transformers,'' \emph{NeurIPS}, 2021.
+\bibitem{jumper2021} J.~Jumper et al., ``Highly accurate protein structure prediction with AlphaFold,'' \emph{Nature}, 2021.
+\bibitem{moons2017} B.~Moons, K.~Goetschalckx, N.~Van Berckelaer, M.~Verhelst, ``Minimum energy quantized neural networks,'' \emph{Asilomar}, 2017.
+\end{thebibliography}
+\end{document}
