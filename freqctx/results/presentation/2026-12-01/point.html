@@ -427,10 +427,11 @@ EE = débit / énergie par précodeur      [(bps/Hz)/µJ]</div>
 <p class="verdict">Sommes-nous moins efficaces que WMMSE ?</p>
 <ul>
   <li><strong>En EE brute, oui face à RZF et à WMMSE 2-5 itérations</strong> : ils font très peu de calcul. Mais leur débit est bien plus bas (−7 et −2,5 bps/Hz à St-Catherine).</li>
-  <li><strong>À débit égal, non.</strong> À St-Catherine, R-WMMSE a besoin de ~24 itérations pour égaler notre 2 couches (EE 340 contre 700, ×2,1) et de ~220 pour notre 8 couches (EE 52 contre 173, ×3,4). Avec les bits mesurés (13), c'est ×1 et ×1,4-2.</li>
+  <li><strong>À débit égal, non.</strong> À St-Catherine, R-WMMSE a besoin de ~24 itérations pour égaler notre 2 couches (EE ×2,0), ~220 pour notre 8 couches (EE ×3,3). Avec les bits mesurés (13), c'est ×1 et ×1,4-2.</li>
   <li><strong>À Ericsson, égalité en 8 couches</strong> (~85 itérations, EE 184 contre 203). Nos petits modèles y sont dominés : R-WMMSE atteint 34-36 bps/Hz en 1 à 8 itérations.</li>
 </ul>
 
+<figure><img src="fig9_efficacite_energetique.png" alt="EE en fonction du débit atteint, quatre cas" loading="lazy"><figcaption><b>Fig. 9</b>EE en fonction du débit atteint. Une méthode itérative trace une courbe : plus on lui demande de débit, plus son EE baisse. La comparaison se lit à la verticale ; ×n = EE de notre point / EE de R-WMMSE au même débit. (a) St-Catherine ×2,0 / ×2,8 / ×3,3 (2, 4, 8 couches) ; (b) Ericsson ×0,5 / ×0,5 / ×1,1 ; (c) massif ×18 à 20 dB, débit jamais atteint à 30 dB ; (d) M = 8 depuis les pilotes : LMMSE + WMMSE 100 it. n'atteint notre débit sur aucun jeu, avec une EE plus basse.</figcaption></figure>
 <h3>Comment lire Ericsson et le massif</h3>
 <div class="cols">
   <div><h4>Ericsson : canal facile</h4><p>Peu de trajets (τ<sub>rms</sub> ≈ 12 ns), utilisateurs bien séparés, SINR élevé. Les premières itérations de WMMSE font l'essentiel du travail, et elles coûtent très peu. Notre réseau a un coût fixe, qui ne profite pas de cette facilité. C'est aussi là que notre plancher de précision pèse le plus (SINR le plus haut).</p></div>
