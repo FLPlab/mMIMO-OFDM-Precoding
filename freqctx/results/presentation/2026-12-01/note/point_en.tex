@@ -7,7 +7,7 @@
 \usepackage{booktabs,multirow,enumitem,graphicx,hyperref,xcolor}
 \usepackage[font=small,labelfont=bf]{caption}
 \usepackage{algorithm,algpseudocode}
-\usepackage{tikz}\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage{tikz}\usetikzlibrary{arrows.meta,positioning,calc,fit}
 \setlist{itemsep=0pt,topsep=2pt,parsep=0pt}
 \setlength{\parindent}{0pt}\setlength{\parskip}{3pt}
 \hypersetup{colorlinks,linkcolor=black,urlcolor=blue!50!black,citecolor=blue!50!black}
@@ -281,7 +281,7 @@ FPGA, $\lambda=5$ & 21.74 & 1 bit & 3--6 bits\\
 \end{center}
 \begin{itemize}
   \item Not counted in this cost: $\Gm$, $\Wm$, the triangular product (value $\times$ value), LayerNorm, activation storage.
-  \item \textbf{Chain}: integer reference without division $\to$ generated HLS C++ $\to$ bit-exact RTL co-simulation $\to$ routing $\to$ measured power.
+  \item \textbf{Chain}: integer reference without division $\to$ generated HLS C++ $\to$ bit-exact RTL co-simulation $\to$ routing $\to$ power estimated by Vivado (simulated activity).
 \end{itemize}
 \begin{center}\small
 \resizebox{\linewidth}{!}{\begin{tabular}{@{}llcrrrcl@{}}
@@ -289,8 +289,8 @@ FPGA, $\lambda=5$ & 21.74 & 1 bit & 3--6 bits\\
 Architecture & Principle & bps/Hz & 64 SC (cycles) & SC per slot & LUT & Inst./card & Status\\
 \midrule
 Layer by layer & one block reused & 24.1 & 1.06\,M & $\approx8$ & 90\,k (7\%) & 14 & synthesis\\
-Unrolled, pipelined & a chain of 13 stages & 24.56 & 1\,127 & $\approx8\,500$ & $\approx280$\,k (21\%) & 4 & co-sim OK, routing running\\
-\ours{Folded, 2 layers} & each stage: 8 cycles per token & 24.56 & 8\,441 & \ours{1\,106} & \ours{64\,k (4.9\%)} & \ours{$\approx15$} & \ours{routed, 292\,MHz}\\
+Unrolled, pipelined & a chain of 12 stages & 24.56 & 1\,127 & $\approx8\,500$ & $\approx280$\,k (21\%) & 4 & co-sim OK, routing running\\
+\ours{Folded, 2 layers} & 23 stages, 8 cycles per token & 24.56 & 8\,441 & \ours{1\,106} & \ours{64\,k (4.9\%)} & \ours{$\approx15$} & \ours{routed, 292\,MHz}\\
 Folded, 8 layers & same & 26.6 & 8\,991 & $\approx1\,200$ & 703\,k (54\%, est.) & 1 & synthesis\\
 \bottomrule
 \end{tabular}}
@@ -305,13 +305,47 @@ Step & Change & Cycles & DSP & LUT\\
 \midrule
 Start & plain C++ & 7.05\,M & 1\,802 & 83\,k\\
 Layer by layer & one reused circuit & 1.06\,M & 364 & 90\,k\\
-Unrolled & a chain of 13 stages, continuous flow & 1\,341 & 2\,147 & 299\,k\\
+Unrolled & a chain of 12 stages, continuous flow & 1\,341 & 2\,147 & 299\,k\\
 + ART-FPGA & 2-3 bit weights, exact-width $1/\sqrt{x}$ & $\approx1\,300$ & 1\,788 & 279\,k\\
 \ours{Folded by 8} & sized to the need (unrolled: $7\times$ too fast) & 8\,441 & 410 & 75\,k routed\\
 + producer-side quantisation & activations on 3-9 bits instead of 18-19 & 8\,441 & 422 & \ours{64\,k routed}\\
 \bottomrule
 \end{tabular}}
 \end{center}
+\begin{figure}[h!]\centering
+\begin{tikzpicture}[font=\scriptsize, node distance=2.5mm and 3mm,
+  s/.style={draw,rounded corners=1.5pt,align=center,minimum height=8mm,inner sep=2pt,text width=#1},
+  s/.default=17mm,
+  lay/.style={draw,dashed,rounded corners=3pt,inner sep=2.5mm},
+  ar/.style={-{Stealth[length=1.4mm]},semithick}]
+\node (in) {$\Hm$};
+\node[s,right=of in] (nrm) {Normalisation\\(3)};
+\node[s,right=of nrm] (gram) {Gram $\Gm$\\(2)};
+\node[s,right=of gram] (init) {16 tokens\\(1)};
+\node[s,right=8mm of init] (ln) {LayerNorm\\(2)};
+\node[s,right=of ln] (ab) {Dense $a$, $b$\\(2)};
+\node[s,right=of ab] (tri) {Triangular\\product (1)};
+\node[s,right=of tri] (ffn) {FFN\\(2)};
+\node[lay,fit=(ln)(ab)(tri)(ffn),label={[font=\scriptsize]above:one layer (7 stages), $\times2$}] (L) {};
+\node[s,below=12mm of ffn] (rd) {Read $\Cm$\\(1)};
+\node[s,left=of rd] (w) {$\Wm=\Hm^H\Cm$\\(2)};
+\node[left=of w] (out) {$\Wm$};
+\draw[ar] (in)--(nrm); \draw[ar] (nrm)--(gram); \draw[ar] (gram)--(init); \draw[ar] (init)--(ln);
+\draw[ar] (ln)--(ab); \draw[ar] (ab)--(tri); \draw[ar] (tri)--(ffn);
+\draw[ar] (ffn.south)--(rd.north); \draw[ar] (rd)--(w); \draw[ar] (w)--(out);
+\node[below=3mm of init,align=left,text width=70mm] {Each arrow: a FIFO. Folded: 8 cycles per token $\Rightarrow$ $16\times8=128$ cycles per SC; $64\times128+$ fill $=8\,441$ cycles per batch.};
+\end{tikzpicture}
+\caption{Inside one folded instance (2 layers): 23 streaming stages; in brackets, the number of stages. The unrolled version groups the same operations into 12 stages.}
+\end{figure}
+\textbf{Energy: how it is obtained}
+\begin{itemize}
+  \item After routing, Vivado knows every wire and cell of the circuit (capacitances).
+  \item The co-simulation is replayed on the routed circuit at 292\,MHz with real St-Catherine channels; the toggle count of every signal is recorded (SAIF file).
+  \item Vivado derives the dynamic power (toggles $\times$ capacitance $\times V^2$): 4.25\,W; 59\% of signals come from simulation, the rest at the default rate.
+  \item Energy per precoder $=$ dynamic power $\times$ batch time $/64 = 4.25\,\text{W}\times28.9\,\text{\textmu s}/64=1.92$\,\textmu J.
+  \item Static power ($\approx3.2$\,W, identical for all designs) excluded. Same procedure for RZF and WMMSE. Vivado estimate, not a board measurement.
+\end{itemize}
+
 \textbf{Notions}
 \begin{center}\small
 \begin{tabular}{@{}lp{0.72\linewidth}@{}}
