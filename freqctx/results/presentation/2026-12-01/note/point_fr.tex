@@ -7,7 +7,7 @@
 \usepackage{booktabs,multirow,enumitem,graphicx,hyperref,xcolor}
 \usepackage[font=small,labelfont=bf]{caption}
 \usepackage{algorithm,algpseudocode}
-\usepackage{tikz}\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage{tikz}\usetikzlibrary{arrows.meta,positioning,calc,fit}
 \setlist{itemsep=0pt,topsep=2pt,parsep=0pt}
 \setlength{\parindent}{0pt}\setlength{\parskip}{3pt}
 \hypersetup{colorlinks,linkcolor=black,urlcolor=blue!50!black,citecolor=blue!50!black}
@@ -283,7 +283,7 @@ FPGA, $\lambda=5$ & 21,74 & 1 bit & 3--6 bits\\
 \end{center}
 \begin{itemize}
   \item Non compté dans ce coût : $\Gm$, $\Wm$, le produit triangulaire (valeur $\times$ valeur), la LayerNorm, le stockage des activations.
-  \item \textbf{Chaîne} : référence entière sans division $\to$ C++ HLS généré $\to$ cosimulation RTL bit à bit $\to$ routage $\to$ puissance mesurée.
+  \item \textbf{Chaîne} : référence entière sans division $\to$ C++ HLS généré $\to$ cosimulation RTL bit à bit $\to$ routage $\to$ puissance estimée par Vivado (activité simulée).
 \end{itemize}
 \begin{center}\small
 \resizebox{\linewidth}{!}{\begin{tabular}{@{}llcrrrcl@{}}
@@ -291,8 +291,8 @@ FPGA, $\lambda=5$ & 21,74 & 1 bit & 3--6 bits\\
 Architecture & Principe & bps/Hz & 64 SC (cycles) & SC par créneau & LUT & Inst./carte & État\\
 \midrule
 Couche par couche & un bloc réutilisé & 24,1 & 1,06\,M & $\approx8$ & 90\,k (7\,\%) & 14 & synthèse\\
-Déroulée, pipelinée & une chaîne de 13 étages & 24,56 & 1\,127 & $\approx8\,500$ & $\approx280$\,k (21\,\%) & 4 & cosim OK, routage en cours\\
-\nous{Repliée, 2 couches} & chaque étage : 8 cycles par jeton & 24,56 & 8\,441 & \nous{1\,106} & \nous{64\,k (4,9\,\%)} & \nous{$\approx15$} & \nous{routée, 292\,MHz}\\
+Déroulée, pipelinée & une chaîne de 12 étages & 24,56 & 1\,127 & $\approx8\,500$ & $\approx280$\,k (21\,\%) & 4 & cosim OK, routage en cours\\
+\nous{Repliée, 2 couches} & 23 étages, 8 cycles par jeton & 24,56 & 8\,441 & \nous{1\,106} & \nous{64\,k (4,9\,\%)} & \nous{$\approx15$} & \nous{routée, 292\,MHz}\\
 Repliée, 8 couches & idem & 26,6 & 8\,991 & $\approx1\,200$ & 703\,k (54\,\%, est.) & 1 & synthèse\\
 \bottomrule
 \end{tabular}}
@@ -307,13 +307,47 @@ Repliée, 8 couches & idem & 26,6 & 8\,991 & $\approx1\,200$ & 703\,k (54\,\%, e
 \midrule
 Départ & C++ direct & 7,05\,M & 1\,802 & 83\,k\\
 Couche par couche & un circuit réutilisé & 1,06\,M & 364 & 90\,k\\
-Déroulée & une chaîne de 13 étages, flux continu & 1\,341 & 2\,147 & 299\,k\\
+Déroulée & une chaîne de 12 étages, flux continu & 1\,341 & 2\,147 & 299\,k\\
 + ART-FPGA & poids 2-3 bits, $1/\sqrt{x}$ à largeur exacte & $\approx1\,300$ & 1\,788 & 279\,k\\
 \nous{Repliée par 8} & dimensionnée au besoin (déroulée : $7\times$ trop rapide) & 8\,441 & 410 & 75\,k routé\\
 + quantification à la production & activations sur 3-9 bits au lieu de 18-19 & 8\,441 & 422 & \nous{64\,k routé}\\
 \bottomrule
 \end{tabular}}
 \end{center}
+\begin{figure}[h!]\centering
+\begin{tikzpicture}[font=\scriptsize, node distance=2.5mm and 3mm,
+  s/.style={draw,rounded corners=1.5pt,align=center,minimum height=8mm,inner sep=2pt,text width=#1},
+  s/.default=17mm,
+  lay/.style={draw,dashed,rounded corners=3pt,inner sep=2.5mm},
+  ar/.style={-{Stealth[length=1.4mm]},semithick}]
+\node (in) {$\Hm$};
+\node[s,right=of in] (nrm) {Normalisation\\(3)};
+\node[s,right=of nrm] (gram) {Gram $\Gm$\\(2)};
+\node[s,right=of gram] (init) {16 jetons\\(1)};
+\node[s,right=8mm of init] (ln) {LayerNorm\\(2)};
+\node[s,right=of ln] (ab) {Denses $a$, $b$\\(2)};
+\node[s,right=of ab] (tri) {Produit\\triangulaire (1)};
+\node[s,right=of tri] (ffn) {FFN\\(2)};
+\node[lay,fit=(ln)(ab)(tri)(ffn),label={[font=\scriptsize]above:une couche (7 étages), $\times2$}] (L) {};
+\node[s,below=12mm of ffn] (rd) {Lecture $\Cm$\\(1)};
+\node[s,left=of rd] (w) {$\Wm=\Hm^H\Cm$\\(2)};
+\node[left=of w] (out) {$\Wm$};
+\draw[ar] (in)--(nrm); \draw[ar] (nrm)--(gram); \draw[ar] (gram)--(init); \draw[ar] (init)--(ln);
+\draw[ar] (ln)--(ab); \draw[ar] (ab)--(tri); \draw[ar] (tri)--(ffn);
+\draw[ar] (ffn.south)--(rd.north); \draw[ar] (rd)--(w); \draw[ar] (w)--(out);
+\node[below=3mm of init,align=left,text width=70mm] {Chaque flèche : une FIFO. Replié : 8 cycles par jeton $\Rightarrow$ $16\times8=128$ cycles par SC ; $64\times128+$ remplissage $=8\,441$ cycles par paquet.};
+\end{tikzpicture}
+\caption{Intérieur d'une instance repliée (2 couches) : 23 étages en flux ; entre parenthèses, le nombre d'étages. La version déroulée regroupe les mêmes opérations en 12 étages.}
+\end{figure}
+\textbf{Énergie : comment elle est obtenue}
+\begin{itemize}
+  \item Après routage, Vivado connaît chaque fil et chaque cellule du circuit (capacités).
+  \item On rejoue la cosimulation sur le circuit routé, à 292\,MHz, avec de vrais canaux St-Catherine ; on enregistre combien de fois chaque signal bascule (fichier SAIF).
+  \item Vivado en déduit la puissance dynamique (bascules $\times$ capacité $\times V^2$) : 4,25\,W ; 59\,\% des signaux viennent de la simulation, le reste au taux par défaut.
+  \item Énergie par précodeur $=$ puissance dynamique $\times$ temps d'un paquet $/64 = 4{,}25\,\text{W}\times28{,}9\,\text{\textmu s}/64=1{,}92$\,\textmu J.
+  \item Puissance statique ($\approx3{,}2$\,W, la même pour tous) exclue. Même procédure pour RZF et WMMSE. Estimation Vivado, pas une mesure sur carte.
+\end{itemize}
+
 \textbf{Notions}
 \begin{center}\small
 \begin{tabular}{@{}lp{0.72\linewidth}@{}}
