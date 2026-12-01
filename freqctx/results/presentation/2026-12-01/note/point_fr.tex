@@ -305,8 +305,6 @@ Repliée, 8 couches & idem & 26,6 & 8\,991 & $\approx1\,200$ & 703\,k (54\,\%, e
 \toprule
 Étape & Changement & Cycles & DSP & LUT\\
 \midrule
-Mémoire, \emph{tiny} déroulé & un circuit par couche, poids en BRAM sur DSP, 100\,MHz & 51,8\,\textmu s / précodeur & 8\,932 & 728\,k\\
-Mémoire, \emph{tiny} partagé ($S=4$) & un circuit réutilisé par les 4 couches & 52,9\,\textmu s / précodeur & 2\,358 & 200\,k\\
 Départ & C++ direct & 7,05\,M & 1\,802 & 83\,k\\
 Couche par couche & un circuit réutilisé & 1,06\,M & 364 & 90\,k\\
 Déroulée & une chaîne de 13 étages, flux continu & 1\,341 & 2\,147 & 299\,k\\
@@ -316,12 +314,36 @@ Déroulée & une chaîne de 13 étages, flux continu & 1\,341 & 2\,147 & 299\,k\
 \bottomrule
 \end{tabular}}
 \end{center}
-\textbf{Pourquoi moins de ressources que dans le mémoire}
-\begin{itemize}
-  \item Modèle : 8\,k paramètres (2 couches) contre 348\,k (\emph{tiny}) ; entrée $\Gm$ de taille $4\times4$.
-  \item Poids figés sur 2-3 bits, produits en LUT : câblés dans les additions (déroulée) ou dans de petites ROM de 8 valeurs en LUT (repliée). Mémoire : poids en BRAM, produits sur DSP.
-  \item Les SC s'enchaînent dans la chaîne à $\approx300$\,MHz ; mémoire : un précodeur à la fois, 100\,MHz.
-\end{itemize}
+\textbf{Notions}
+\begin{center}\small
+\begin{tabular}{@{}lp{0.72\linewidth}@{}}
+\toprule
+Paquet de 64 SC & unité traitée d'un bloc ; 17 paquets par créneau couvrent le besoin\\
+Flux & les SC entrent l'une après l'autre ; tous les étages de la chaîne travaillent en même temps\\
+Déroulé & un multiplieur par produit : un jeton par cycle et par étage\\
+Replié par $S$ & $1/S$ des multiplieurs, chacun réutilisé $S$ fois : $S$ cycles par jeton\\
+Poids & constantes sur 2-3 bits : câblées dans les additions (déroulé) ou dans une ROM de $S$ valeurs en LUT (replié)\\
+Activations & passent d'un étage au suivant dans des FIFO ; un étage replié garde le jeton $S$ cycles en registres ($\approx1$ LUT par bit)\\
+Quantification à la production & l'étage qui produit arrondit déjà aux bits de l'étage suivant : jeton de 665 à $\approx200$ bits, résultat identique\\
+BRAM & 11 : files les plus profondes et tables (GELU, $1/\sqrt{x}$)\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{center}\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+& Mémoire (\emph{tiny}, partagé) & \nous{Maintenant (replié)}\\
+\midrule
+Modèle & 348\,k param., lit $\Hm$ & 8\,k param., lit $\Gm$\\
+Architecture & un circuit réutilisé par les 4 couches & une chaîne, un étage par opération\\
+Ordonnancement & un précodeur à la fois & SC en flux\\
+Poids & BRAM, jusqu'à 8 bits, produits sur DSP & figés, 2-3 bits, produits en LUT\\
+Activations & deux tampons alternés & FIFO entre étages, quantifiées à la production\\
+Horloge & 100\,MHz & 292\,MHz\\
+Résultat & 52,9\,\textmu s par précodeur, 2\,358 DSP, 200\,k LUT & \nous{0,45\,\textmu s par SC, 422 DSP, 64\,k LUT}\\
+\bottomrule
+\end{tabular}
+\end{center}
 \begin{center}\small
 \begin{tabular}{@{}lcccc@{}}
 \toprule
