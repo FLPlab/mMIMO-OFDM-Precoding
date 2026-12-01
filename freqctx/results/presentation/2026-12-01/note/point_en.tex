@@ -257,7 +257,23 @@ Folded, 8 layers & same & 26.6 & 8\,991 & $\approx1\,200$ & 703\,k (54\%, est.) 
 \end{tabular}}
 \par\smallskip\footnotesize Need: 100\,MHz at 30\,kHz = 3\,276 SC; 0.5\,ms slot; with step 3, 1\,092 precoders per slot. Folded: 8 cycles per token instead of 1 (8$\times$ less hardware). \%: share of the U280 LUTs (1.30\,M). SC per slot for one instance, at 292\,MHz (routed) or at the estimated clock.
 
-\vspace{6pt}
+\end{center}
+\textbf{Steps} (2 layers, 64 SC; LUT from synthesis estimates unless ``routed'')
+\begin{center}\small
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Step & Change & Cycles & DSP & LUT\\
+\midrule
+Start & plain C++ & 7.05\,M & 1\,802 & 83\,k\\
+Layer by layer & one reused circuit & 1.06\,M & 364 & 90\,k\\
+Unrolled & a chain of 13 stages, continuous flow & 1\,341 & 2\,147 & 299\,k\\
++ ART-FPGA & 2-3 bit weights, exact-width $1/\sqrt{x}$ & $\approx1\,300$ & 1\,788 & 279\,k\\
+\ours{Folded by 8} & sized to the need (unrolled: $7\times$ too fast) & 8\,441 & 410 & 75\,k routed\\
++ producer-side quantisation & activations on 3-9 bits instead of 18-19 & 8\,441 & 422 & \ours{64\,k routed}\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{center}\small
 \begin{tabular}{@{}lcccc@{}}
 \toprule
 St-Catherine, same flow, routed & rate & MHz & \textmu J / precoder & EE\\
