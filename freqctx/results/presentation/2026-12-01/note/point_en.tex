@@ -303,7 +303,8 @@ Folded, 8 layers & same & 26.6 & 8\,991 & $\approx1\,200$ & 703\,k (54\%, est.) 
 \toprule
 Step & Change & Cycles & DSP & LUT\\
 \midrule
-Thesis (lab pipeline) & one precoder at a time, shared weights on DSP, 100\,MHz & 1\,600 / precoder & 1\,555 & 42\,k\\
+Thesis, \emph{tiny} unrolled & one circuit per layer, weights in BRAM on DSP, 100\,MHz & 51.8\,\textmu s / precoder & 8\,932 & 728\,k\\
+Thesis, \emph{tiny} shared ($S=4$) & one circuit reused by the 4 layers & 52.9\,\textmu s / precoder & 2\,358 & 200\,k\\
 Start & plain C++ & 7.05\,M & 1\,802 & 83\,k\\
 Layer by layer & one reused circuit & 1.06\,M & 364 & 90\,k\\
 Unrolled & a chain of 13 stages, continuous flow & 1\,341 & 2\,147 & 299\,k\\
