@@ -1,0 +1,223 @@
+% Support de présentation, rencontre du 1er déc. 2026 (F. Leduc-Primeau). Version anglaise : point_en.tex.
+% Compiler : latexmk -pdf point_fr.tex. Chiffres : freqctx/FINDINGS.md (phases 13-19).
+\documentclass[10pt,a4paper]{article}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage[french]{babel}
+\usepackage[margin=2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,multirow,enumitem,graphicx,hyperref,xcolor}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{algorithm,algpseudocode}
+\setlist{itemsep=0pt,topsep=2pt,parsep=0pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{3pt}
+\hypersetup{colorlinks,linkcolor=black,urlcolor=blue!50!black,citecolor=blue!50!black}
+\newcommand{\Hm}{\mathbf{H}}\newcommand{\Gm}{\mathbf{G}}\newcommand{\Wm}{\mathbf{W}}
+\newcommand{\Cm}{\mathbf{C}}\newcommand{\Em}{\mathbf{E}}\newcommand{\I}{\mathbf{I}}
+\newcommand{\h}{\mathbf{h}}\newcommand{\w}{\mathbf{w}}\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\nous}[1]{\textbf{#1}}
+\floatname{algorithm}{Algorithme}
+\algrenewcommand\algorithmicif{\textbf{si}}\algrenewcommand\algorithmicthen{\textbf{alors}}\algrenewcommand\algorithmicend{\textbf{fin}}
+
+\title{\vspace{-1.4cm}Précodeur MU-MIMO OFDM appris depuis les pilotes\\[2pt]\large Point du 1er décembre 2026}
+\author{}\date{}
+
+\begin{document}
+\maketitle\vspace{-1.6cm}
+
+\section*{En bref}
+\begin{itemize}
+  \item Le réseau ne prédit qu'une matrice $K\times K$ par sous-porteuse ; $\Wm=\Hm^H\Cm$. Ni inversion, ni division.
+  \item Zero-shot (entraîné sur 3GPP seulement) : au niveau de WMMSE convergé sur les 3 sites du labo, jusqu'à 30\,dB.
+  \item Depuis les pilotes : devant la meilleure chaîne classique dans 17 cas sur 18 (bootstrap, 95\,\%).
+  \item Énergie à débit égal : meilleure que R-WMMSE quand WMMSE a besoin de beaucoup d'itérations (canal difficile, massif) ; RZF reste moins cher.
+\end{itemize}
+
+%=====================================================================
+\section{Ce qu'on calcule}
+Une sous-porteuse : $\Hm\in\mathbb{C}^{K\times M}$ ($K$ utilisateurs, $M$ antennes), puissance totale $\|\Wm\|_F^2=P$, débit somme $R=\sum_k\log_2(1+\mathrm{SINR}_k)$.
+
+\begin{center}\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+Étape & Calcul & Taille & Appris ?\\
+\midrule
+1. Gram & $\Gm=\Hm\Hm^H$ (lignes de $\Hm$ normalisées) & $K\times K$ & non\\
+2. Réseau par paires & $\Cm_1=f_\theta(\Gm,\mathrm{SNR})$ & $K\times K$ & \nous{oui}, 8 couches\\
+3. Deuxième passe (si SNR $>20$\,dB) & $\Cm_2=\Cm_1+\Delta_\phi(\Gm,\Gm\Cm_1,\mathrm{SNR})$ & $K\times K$ & \nous{oui}, 4 couches\\
+4. Précodeur & $\Wm=\nu\,\Hm^H\Cm$, $\ \nu$ tel que $\|\Wm\|_F^2=P$ & $M\times K$ & non\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Pourquoi lire $\Gm$ et prédire $\Cm$.} La partie de $\Wm$ hors de l'espace de $\Hm^H$ dépense de la puissance sans changer aucun SINR, donc $\Wm=\Hm^H\Cm$ à l'optimum. Alors $\Hm\Wm=\Gm\Cm$ : le débit ne dépend que de $(\Gm,\Cm,\sigma^2)$.
+\begin{center}\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+& Lire $\Hm$ & \nous{Lire $\Gm=\Hm\Hm^H$}\\
+\midrule
+Taille d'entrée ($M=64$, $K=4$) & $4\times64$ & $4\times4$\\
+Dépend de $M$ & oui & non : mêmes poids pour $M=8$ et $64$\\
+Information perdue (CSI parfait) & --- & aucune\\
+Mesuré en massif & $\approx50\,\%$ de RZF & $=$ WMMSE convergé\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+%=====================================================================
+\section{Le réseau par paires}
+Proche d'un transformer, mais pas un transformer standard : l'attention softmax est remplacée par un produit sur les utilisateurs.
+\begin{center}\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+& Transformer standard & \nous{Notre réseau}\\
+\midrule
+Jetons & un par élément & un par paire d'utilisateurs $(j,k)$ : $K^2=16$\\
+Mélange & attention $\mathrm{softmax}(QK^T)V$ & produit triangulaire (ci-dessous)\\
+Reste & LayerNorm, FFN, résiduel & identique\\
+Sens & --- & produit de matrices $\approx$ une étape d'inversion\\
+\bottomrule
+\end{tabular}
+\end{center}
+Une couche, $\mathbf{x}_{jk}$ = état normalisé du jeton $(j,k)$ :
+\begin{equation*}
+  \mathbf{m}_{jk}=\frac1K\sum_{l=1}^K a(\mathbf{x}_{jl})\odot b(\mathbf{x}_{lk}),
+  \qquad
+  \mathbf{e}_{jk}\leftarrow\mathbf{e}_{jk}+\mathrm{FFN}([\mathbf{x}_{jk},\mathbf{m}_{jk}]),
+  \qquad C_{jk}=\mathbf{w}^T\mathbf{e}_{jk}\ \text{(sortie)}.
+\end{equation*}
+\begin{itemize}
+  \item $\sum_l(\cdot)_{jl}(\cdot)_{lk}$ est un produit matriciel : le réseau dispose des étapes d'une inversion itérative (Neumann, Newton--Schulz).
+  \item Mêmes poids pour les 16 paires et toutes les sous-porteuses : 44,6\,k paramètres, mais MAC $\approx16\times$ paramètres.
+  \item Même mélange que les Edge Transformers \cite{bergen2021} et la mise à jour triangulaire d'AlphaFold \cite{jumper2021}.
+  \item À St-Catherine : transformer du labo 348\,k param.\ $\to$ 23,0\,bps/Hz ; 1,8\,M $\to$ 24,5 ; \nous{le nôtre 44\,k $\to$ 27,0} (WMMSE 300 : 26,9).
+\end{itemize}
+
+%=====================================================================
+\section{La deuxième passe}
+\begin{algorithm}[h]
+\caption{Précodeur avec deuxième passe (une sous-porteuse)}
+\begin{algorithmic}[1]
+\State $\Gm\gets\Hm\Hm^H$
+\State $\Cm\gets f_\theta(\Gm,\mathrm{SNR})$ \Comment{base, 8 couches, figée}
+\If{SNR $>20$\,dB}
+  \State $\Em\gets\Gm\Cm$ \Comment{canal effectif : $E_{kj}=\h_k\w_j$, l'interférence est hors diagonale}
+  \State $\Cm\gets\Cm+\Delta_\phi(\Gm,\Em,\mathrm{SNR})$ \Comment{correction, 4 couches}
+\EndIf
+\State $\Wm\gets\nu\,\Hm^H\Cm$
+\end{algorithmic}
+\end{algorithm}
+\textbf{Pourquoi c'est utile}
+\begin{itemize}
+  \item La base laisse $\approx0{,}5\,\%$ d'erreur sur $\Cm$ : interférence résiduelle plafonnée vers $-45$\,dB.
+  \item Ce plancher ne coûte que lorsque le SINR visé le dépasse : fort SNR, canal bien conditionné.
+  \item $\Em=\Gm\Cm$ mesure \emph{exactement} cette interférence ; corriger une erreur mesurée est plus facile que tout recalculer.
+  \item C'est le raffinement itératif de l'algèbre linéaire : une correction juste à 10\,\% divise l'erreur par 10, en principe.
+\end{itemize}
+\textbf{Est-ce une boucle ?} Non : une seule correction à l'exécution. On peut la répéter avec les mêmes poids ($\times$2 à $\times$4, stable).
+\begin{center}\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+30\,dB, CSI parfait, zero-shot & base & \nous{+ 2e passe} & WMMSE 300\\
+\midrule
+Interférence résiduelle (médiane) & $-46$\,dB & \nous{$-55$\,dB} & $-61$\,dB\\
+St-Catherine & 33,32 & \nous{33,69} & 33,58\\
+Décarie & 34,80 & \nous{35,28} & 35,00\\
+Ericsson & 35,26 & 35,88 ($\times$4 : 36,14) & 36,15\\
+\bottomrule
+\end{tabular}
+\end{center}
+Coût : $+363$\,k MAC, seulement au-delà de 20\,dB. Entraînée après la base (figée), sortie initialisée à zéro. Apprendre la correction en même temps que la base échoue (3 essais).
+
+%=====================================================================
+\section{Estimateur dans le domaine des retards}
+Un canal = quelques trajets : en retards, l'énergie tient dans quelques prises, le bruit s'étale sur toutes.
+\begin{equation*}
+  \underbrace{\mathbf{y}_k}_{\text{pilotes LS, 153 SC}}
+  \xrightarrow{\ \text{IDFT}\ }\mathbf{g}_k\ (306\text{ prises})
+  \xrightarrow{\ \hat g[t]=\sum_{i=-1}^{1}c_i[t]\,g[t+i]\ }\hat{\mathbf{g}}_k
+  \xrightarrow{\ \text{DFT}\ }\hat\h_k(f)\ (612\text{ SC})
+\end{equation*}
+\begin{itemize}
+  \item Coefficients $c[t]$ donnés par 2 couches d'attention entre prises, communs aux antennes.
+  \item Direction du canal estimée 5 à 7,5\,dB mieux que LMMSE ; marge restante (estimateur « génie ») : 0,03 à 0,4\,bps/Hz à 20\,dB.
+\end{itemize}
+
+%=====================================================================
+\section{Références classiques}
+\begin{itemize}
+  \item RZF : $\ \Wm=\nu\,\Hm^H(\Gm+\tfrac{K\sigma^2}{P}\I_K)^{-1}$.
+  \item WMMSE \cite{shi2011} sous la forme R-WMMSE, « reduced WMMSE » \cite{zhao2023} : même précodeur, itération en $K\times K$ :
+\end{itemize}
+\begin{equation*}
+  \Em=\Gm\Cm,\quad \tau_k=\textstyle\sum_j|E_{kj}|^2+\sigma^2,\quad u_k=\frac{E_{kk}}{\tau_k},\quad \omega_k=\frac{\tau_k}{\tau_k-|E_{kk}|^2},\quad
+  \Cm\gets\nu\,(\mathbf{A}\Gm+\mu\I_K)^{-1}\mathbf{B},
+\end{equation*}
+avec $\mathbf{A}=\diag(\omega_k|u_k|^2)$, $\mathbf{B}=\diag(\omega_ku_k)$, $\mu=\frac{\sigma^2}{P}\sum_k\omega_k|u_k|^2$. Écrit avec $\Wm$ (forme d'origine), chaque itération inverse une matrice $M\times M$.
+
+\textbf{Quelle référence WMMSE ?} Débit : convergé (300 it.) comme borne haute, et 5--30 it.\ (pratique). Énergie : toujours à débit égal, avec le nombre d'itérations nécessaire pour nous atteindre.
+
+%=====================================================================
+\section{Complexité et énergie : MIMO et MIMO massif}
+\begin{table}[h]\centering\small
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}lcc@{}}
+\toprule
+$M=64$ & \textbf{MIMO, $K=4$} & \textbf{Massif, $K=8$}\\
+\midrule
+\multicolumn{3}{@{}l}{\emph{MAC par sous-porteuse}}\\
+RZF & 9,0\,k & 35,9\,k\\
+R-WMMSE & 9,0\,k + 1,1\,k/it. & 36\,k + 7,1\,k/it.\\
+WMMSE, forme $M\times M$ & 1,19\,M/it. & 1,33\,M/it.\\
+\nous{Nous, 8 couches} & \nous{738\,k} & \nous{3,03\,M}\\
+\midrule
+\multicolumn{3}{@{}l}{\emph{À débit égal}}\\
+It.\ de R-WMMSE pour notre débit & 220 (St-Cath.) ; 85 (Ericsson) & $\approx2000$ à 20\,dB ; jamais à 30\,dB\\
+MAC de R-WMMSE à ce débit & 254\,k ; 104\,k & $\approx14$\,M\\
+Bits : classiques / nous & 12--15 / 3--9 & 12 / 8 (supposé)\\
+Énergie R-WMMSE (16 bits) / nous & 0,52 / \nous{0,15}\,\textmu J (St-Cath.) & $\approx24$ / \nous{1,29}\,\textmu J\\
+\nous{Gain d'EE} (débit/énergie) & \nous{$\times$3,3} St-Cath.\ ($\times$2,4 aux bits mesurés) ; $\times$1,1 Ericsson & \nous{$\approx\times18$} ($\times$2,8 contre 300 it.)\\
+\midrule
+RZF : débit perdu face à nous & $-10$ (St-Cath.) ; $-5$ (Ericsson) & $-16$\\
+\bottomrule
+\end{tabular}}
+\caption{Modèle d'énergie ASIC du labo \cite{moons2017}, CSI parfait. Nous : bits appris par ART ($b+1$). Massif : modèle non quantifié par ART, énergie de R-WMMSE extrapolée au-delà de 300 it. FPGA (Alveo U280, routé, puissance mesurée), 2 couches, St-Catherine : 1,92\,\textmu J contre 4,37 pour WMMSE au même débit, \nous{$\times$2,3}.}
+\end{table}
+\begin{itemize}
+  \item On fait plus de MAC que R-WMMSE, mais sur 3 à 9 bits au lieu de 12 à 15.
+  \item Notre coût est fixe ; celui de WMMSE croît avec le nombre d'itérations nécessaires.
+  \item Canal facile (Ericsson) : quelques itérations de WMMSE suffisent, égalité.
+  \item Canal difficile, beaucoup d'utilisateurs : WMMSE converge lentement, notre avantage grandit.
+\end{itemize}
+\begin{figure}[h]\centering
+\includegraphics[width=0.92\linewidth]{../fig9_efficacite_energetique.pdf}
+\caption{EE en fonction du débit atteint : comparer à la verticale (débit égal).}
+\end{figure}
+
+%=====================================================================
+\section{Pas fréquentiel adaptatif}
+On calcule $\Wm$ sur 1 sous-porteuse sur $s$ et on interpole :
+\begin{equation*}
+  s=\max\Big\{s\in\{1,3,6,12,24\}:\ s\,\Delta f\le\frac{1}{\alpha_0\,\tau_{\mathrm{rms}}\,10^{\gamma\,\mathrm{SNR_{dB}}/10}}\Big\},
+\end{equation*}
+avec $\tau_{\mathrm{rms}}$ (étalement des retards) estimé depuis les pilotes, et $(\alpha_0,\gamma)$ réglés une fois sur UMi.
+\begin{itemize}
+  \item Exemple à 20\,dB : UMi ($\tau_{\mathrm{rms}}=108$\,ns) $\to s=3$ ; Ericsson (12\,ns) $\to s=24$.
+  \item Chaîne depuis les pilotes : calcul ÷2 pour moins de 0,25\,\% de perte. Vaut aussi pour les classiques.
+\end{itemize}
+
+%=====================================================================
+\section{Limites}
+\begin{itemize}
+  \item Exact en CSI parfait, puissance totale, utilisateurs mono-antenne.
+  \item Non couvert : puissance par antenne (cf.\ PAPC-WMMSE \cite{zhao2023}), non-linéarités de l'amplificateur.
+  \item Coût en $K^2$ : à surveiller au-delà de $K=8$.
+  \item Une graine pour la base ; 3 sites de test ; convention d'angles à confirmer.
+  \item Énergie en CSI parfait ; FPGA pour le modèle 2 couches seulement.
+\end{itemize}
+
+\begin{thebibliography}{9}\small
+\bibitem{shi2011} Q.~Shi, M.~Razaviyayn, Z.-Q.~Luo, C.~He, « An iteratively weighted MMSE approach to distributed sum-utility maximization for a MIMO interfering broadcast channel », \emph{IEEE Trans.\ Signal Process.}, 2011.
+\bibitem{zhao2023} X.~Zhao, S.~Lu, Q.~Shi, Z.-Q.~Luo, « Rethinking WMMSE: Can its complexity scale linearly with the number of BS antennas? », \emph{IEEE Trans.\ Signal Process.}, 2023 (arXiv:2205.06225).
+\bibitem{bergen2021} L.~Bergen, T.~O'Donnell, D.~Bahdanau, « Systematic generalization with edge transformers », \emph{NeurIPS}, 2021.
+\bibitem{jumper2021} J.~Jumper et al., « Highly accurate protein structure prediction with AlphaFold », \emph{Nature}, 2021.
+\bibitem{moons2017} B.~Moons, K.~Goetschalckx, N.~Van Berckelaer, M.~Verhelst, « Minimum energy quantized neural networks », \emph{Asilomar}, 2017.
+\end{thebibliography}
+\end{document}
