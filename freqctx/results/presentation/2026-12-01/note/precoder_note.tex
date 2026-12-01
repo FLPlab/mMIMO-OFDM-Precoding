@@ -1,0 +1,314 @@
+% Short note for the meeting of 1 Dec. 2026 (F. Leduc-Primeau). Build: latexmk -pdf precoder_note.tex
+% Full reference: freqctx/docs/theory/framework.tex ; all numbers: freqctx/FINDINGS.md (phases 13-19).
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{booktabs,multirow,enumitem,graphicx,hyperref,xcolor}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\setlist{itemsep=1pt,topsep=2pt,parsep=0pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{3pt}
+\hypersetup{colorlinks,linkcolor=blue!50!black,urlcolor=blue!50!black}
+\newcommand{\Hm}{\mathbf{H}}\newcommand{\Gm}{\mathbf{G}}\newcommand{\Wm}{\mathbf{W}}
+\newcommand{\Cm}{\mathbf{C}}\newcommand{\Em}{\mathbf{E}}\newcommand{\I}{\mathbf{I}}
+\newcommand{\h}{\mathbf{h}}\newcommand{\w}{\mathbf{w}}
+\newcommand{\tr}{\operatorname{tr}}\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\ours}[1]{\textbf{#1}}
+\definecolor{ourc}{HTML}{D9622B}
+
+\title{\vspace{-1.2cm}Learned MU-MIMO OFDM precoder from uplink pilots\\[2pt]\large What we compute, what we approximate, what it costs}
+\author{freqctx --- note for the meeting of 1 December 2026}
+\date{}
+
+\begin{document}
+\maketitle\vspace{-0.8cm}
+
+\section*{Summary}
+\begin{itemize}
+  \item \textbf{What is learned}: a small $K\times K$ matrix $\Cm$ per subcarrier; the precoder is $\Wm=\Hm^H\Cm$. No matrix inversion, no division.
+  \item \textbf{Zero-shot}: trained on 3GPP channels only, on par with converged WMMSE on three lab ray-tracing sites up to 30\,dB (perfect CSI).
+  \item \textbf{From pilots}: the full chain (learned estimator + precoder) beats the best classical chain in 17 of 18 cases (paired bootstrap, 95\%).
+  \item \textbf{Cost}: at equal rate, energy efficiency $1.5$--$3.3\times$ that of R-WMMSE on the hard $K=4$ channel (ASIC model, measured or 16-bit classical widths), $2.3\times$ on FPGA, on par or below on the easy channel, up to $\approx18\times$ for $K=8$. RZF is not beaten in complexity; the gain over it is rate.
+\end{itemize}
+
+%=====================================================================
+\section{System model}
+\begin{itemize}
+  \item Downlink OFDM, 20\,MHz, $\Delta f=30$\,kHz, $F=612$ subcarriers; $M$ BS antennas, $K$ single-antenna users. Per subcarrier: $\Hm\in\mathbb{C}^{K\times M}$, $\Wm\in\mathbb{C}^{M\times K}$.
+  \item Sum rate under a total power constraint, $\mathrm{SNR}=P/\sigma^2$:
+  \begin{equation}
+    \max_{\Wm}\ R(\Wm)=\sum_{k=1}^K\log_2\!\Big(1+\frac{|\h_k\w_k|^2}{\sum_{j\neq k}|\h_k\w_j|^2+\sigma^2}\Big)
+    \quad\text{s.t.}\quad \|\Wm\|_F^2=P.
+  \end{equation}
+  \item Channels: Sionna 3GPP TR~38.901 (UMi, UMa, RMa) with real path loss (unequal user powers) for training; lab ray-tracing sites (St-Catherine, D\'ecarie, Ericsson) for test only. Pilot SNR is per resource element, before the $+6$\,dB comb gain.
+\end{itemize}
+
+%=====================================================================
+\section{Classical precoders}\label{sec:classical}
+\paragraph{RZF.} One regularised $K\times K$ inversion: $\ \Wm=\nu\,\Hm^H(\Gm+\alpha\I_K)^{-1}$, $\ \Gm=\Hm\Hm^H$, $\ \alpha=K\sigma^2/P$, $\nu$ sets $\|\Wm\|_F^2=P$.
+
+\paragraph{WMMSE} (Shi, Razaviyayn, Luo, He, IEEE TSP 2011). The sum rate is non-convex; WMMSE solves an equivalent weighted-MSE problem whose blocks have closed-form updates:
+\begin{equation}
+  \min_{\Wm,\{u_k\},\{\omega_k\}}\ \sum_k\big(\omega_k e_k-\log\omega_k\big),\qquad e_k=\mathbb{E}|u_k^*y_k-s_k|^2 .
+\end{equation}
+One iteration (initialised by RZF):
+\begin{align}
+  \tau_k&=\textstyle\sum_j|\h_k\w_j|^2+\sigma^2, \qquad
+  u_k=\frac{\h_k\w_k}{\tau_k}\ \text{(MMSE receiver)}, \qquad
+  \omega_k=\frac{1}{e_k}=\frac{\tau_k}{\tau_k-|\h_k\w_k|^2}=1+\mathrm{SINR}_k,\\
+  \Wm&=\big(\Hm^H\mathbf{A}\Hm+\mu\I_M\big)^{-1}\Hm^H\mathbf{B},\qquad
+  \mathbf{A}=\diag(\omega_k|u_k|^2),\ \ \mathbf{B}=\diag(\omega_ku_k),
+\end{align}
+with $\mu\ge0$ set by a bisection so that $\|\Wm\|_F^2\le P$. Converges to a stationary point; written this way, each iteration solves an $M\times M$ system.
+
+\paragraph{R-WMMSE, ``reduced WMMSE''} (Zhao, Lu, Shi, Luo, IEEE TSP 2023, arXiv:2205.06225). The optimum lies in the range of $\Hm^H$: write $\Wm=\Hm^H\Cm$. With the push-through identity $(\Hm^H\mathbf{A}\Hm+\mu\I_M)^{-1}\Hm^H=\Hm^H(\mathbf{A}\Gm+\mu\I_K)^{-1}$, all quantities are $K\times K$:
+\begin{align}
+  &\Gm=\Hm\Hm^H \hspace{5.2cm}\text{(once, $4K^2M$ MAC)}\nonumber\\
+  &\text{repeat:}\ \ \Em=\Gm\Cm\ \ (E_{kj}=\h_k\w_j);\quad \tau_k,u_k,\omega_k\ \text{from }\Em;\quad
+   \Cm\leftarrow\nu\,(\Gm+\mu\mathbf{A}^{-1})^{-1}\mathbf{A}^{-1}\mathbf{B},\ \ \mu=\tfrac{\sigma^2}{P}\textstyle\sum_k\omega_k|u_k|^2\\
+  &\Wm=\Hm^H\Cm \hspace{5.25cm}\text{(once, $4MK^2$ MAC)}\nonumber
+\end{align}
+\begin{itemize}
+  \item Same precoder as WMMSE (measured difference $\sim10^{-7}$); cost per iteration independent of $M$. Full power at the optimum gives $\mu$ in closed form plus a rescaling $\nu$ ($\tr(\Cm^H\Gm\Cm)=P$): no bisection. $\Gm+\mu\mathbf{A}^{-1}$ is Hermitian positive definite (LDL$^H$).
+  \item This is our WMMSE reference. The same paper gives PAPC-WMMSE for per-antenna power constraints.
+\end{itemize}
+
+\paragraph{Which WMMSE reference?}
+\begin{itemize}
+  \item \emph{Rate}: converged WMMSE (300 iterations) is the upper reference; we also show 5--30 iterations, the practical range. On the lab sites ($M=8$, $K=4$), 300 iterations is within 0.1\,bps/Hz of 1000; at $M=64$ it is not fully converged (St-Catherine: $+1$\,bps/Hz from 100 to 300).
+  \item \emph{Energy}: always compared at \emph{equal rate}, with the number of iterations WMMSE needs to reach our rate (Table~\ref{tab:cplx}), never at a fixed 300.
+  \item \emph{Massive} ($K=8$, unequal powers): 300 iterations is far from converged; at 30\,dB WMMSE stays below our rate after 2000.
+\end{itemize}
+
+%=====================================================================
+\section{What we compute}\label{sec:ours}
+\begin{figure}[h]\centering
+\begin{tikzpicture}[node distance=4mm and 5mm, every node/.style={font=\small},
+  blk/.style={draw,rounded corners=2pt,align=center,minimum height=9mm,inner sep=3pt},
+  lrn/.style={blk,draw=ourc,very thick},
+  ar/.style={-{Stealth[length=2mm]},thick}]
+\node[blk] (p) {uplink pilots\\LS, $\mathbb{C}^{153\times M}$};
+\node[lrn,right=of p] (e) {estimator\\(delay domain)};
+\node[blk,right=of e] (g) {normalise,\\$\tilde\Gm=\tilde\Hm\tilde\Hm^H$};
+\node[lrn,right=of g] (b) {pair transformer\\8 layers};
+\node[lrn,right=of b,dashed] (r) {second pass\\4 layers};
+\node[blk,right=of r] (w) {$\Wm=\nu\tilde\Hm^H\Cm$};
+\draw[ar] (p)--(e); \draw[ar] (e)--node[above,font=\scriptsize]{$\hat\Hm$}(g); \draw[ar] (g)--(b);
+\draw[ar] (b)--node[above,font=\scriptsize]{$\Cm_1$}(r); \draw[ar] (r)--node[above,font=\scriptsize]{$\Cm_2$}(w);
+\node[below=1mm of e,font=\scriptsize,text=gray]{whole band};
+\node[below=1mm of b,font=\scriptsize,text=gray]{per subcarrier};
+\node[below=1mm of r,font=\scriptsize,text=gray]{if SNR $>20$\,dB};
+\end{tikzpicture}
+\caption{The v0 chain; learned blocks in orange. Parameters: estimator 27.7\,k, precoder 44.6\,k, second pass 22.6\,k.}
+\end{figure}
+
+\subsection{Why the network outputs $\Cm$ from $\Gm$}
+\begin{itemize}
+  \item Any part of $\Wm$ outside $\mathrm{range}(\Hm^H)$ spends power without changing any SINR: an optimal precoder is $\Wm=\Hm^H\Cm$, $\Cm\in\mathbb{C}^{K\times K}$.
+  \item Then $\Hm\Wm=\Gm\Cm$ and $\|\Wm\|_F^2=\tr(\Cm^H\Gm\Cm)$: the rate depends on $(\Gm,\Cm,\sigma^2)$ only, so predicting $\Cm$ from $\Gm$ loses nothing under perfect CSI.
+  \item $K^2$ inputs instead of $KM$; the same weights serve $M=8$ and $M=64$; antenna geometry disappears from the input.
+\end{itemize}
+
+\subsection{Pair transformer}
+Rows normalised, $\tilde\h_k=\h_k/\|\h_k\|$, $p_k=\log_{10}(\|\h_k\|^2/\overline{\|\h\|^2})$. One token per ordered user pair $(j,k)$, state $\mathbf{e}_{jk}\in\mathbb{C}^{d}$, $d=16$; FFN width $h=32$; $L=8$ layers:
+\begin{align}
+  \mathbf{e}^{(0)}_{jk}&=\mathbf{W}_0\big[\Re\tilde G_{jk},\Im\tilde G_{jk},|\tilde G_{jk}|,\delta_{jk},\mathrm{SNR_{dB}}/10,p_j,p_k\big],\\
+  \mathbf{m}_{jk}&=\tfrac1K\textstyle\sum_{l}\mathbf{a}(\mathbf{x}_{jl})\odot\mathbf{b}(\mathbf{x}_{lk}),\qquad
+  \mathbf{x}_{jk}=\mathrm{LN}(\mathbf{e}_{jk})\oplus\tilde G_{jk},\\
+  \mathbf{e}_{jk}&\leftarrow\mathbf{e}_{jk}+\mathbf{W}_2\,\mathrm{GELU}\big(\mathbf{W}_1[\mathbf{x}_{jk},\mathbf{m}_{jk}]\big),\qquad
+  C_{jk}=\mathbf{w}_r^T\mathbf{e}^{(L)}_{jk}.
+\end{align}
+\begin{itemize}
+  \item $\mathbf{m}$ is a matrix product over the user index. With one channel carrying $\tilde\Gm$ it reproduces steps of an iterative inversion (Neumann, Newton--Schulz): each layer acts like one inversion step, without division.
+  \item Permuting users permutes tokens. The same weights act on the 16 pairs and on all subcarriers: few parameters, many MAC (MAC $\approx16\times$ parameters).
+  \item St-Catherine, 32 bits, same protocol: lab transformer (BitAdapt) 348\,k parameters $\to$ 23.0\,bps/Hz, 1.8\,M $\to$ 24.5; ours 44\,k $\to$ 27.0; WMMSE 300: 26.9.
+\end{itemize}
+
+\subsection{Second pass}
+\begin{figure}[h]\centering
+\begin{tikzpicture}[node distance=4mm and 6mm, every node/.style={font=\small},
+  blk/.style={draw,rounded corners=2pt,align=center,minimum height=9mm,inner sep=3pt},
+  lrn/.style={blk,draw=ourc,very thick},
+  ar/.style={-{Stealth[length=2mm]},thick}]
+\node[blk] (g) {$\tilde\Gm$, SNR, $p$};
+\node[lrn,right=of g] (b) {base (frozen)\\8 layers};
+\node[blk,right=10mm of b] (e) {$\Em=\tilde\Gm\Cm_1$\\{\scriptsize exact product}};
+\node[lrn,right=of e] (d) {correction $\Delta_\phi$\\4 layers};
+\node[draw,circle,inner sep=1pt,right=of d] (s) {$+$};
+\node[right=of s] (c2) {$\Cm_2$};
+\draw[ar] (g)--(b); \draw[ar] (b)--node[above,font=\scriptsize]{$\Cm_1$}(e); \draw[ar] (e)--(d);
+\draw[ar] (d)--node[above,font=\scriptsize]{$\Delta\Cm$}(s); \draw[ar] (s)--(c2);
+\draw[ar] ($(b.east)+(3mm,0)$) -- ++(0,-10mm) -| (s);
+\draw[ar] (g.south) -- ++(0,-4mm) -| (d.south);
+\end{tikzpicture}
+\caption{Second pass: the network reads the effective channel of its own solution and corrects it.}
+\end{figure}
+\begin{itemize}
+  \item \textbf{Problem.} The base output $\Cm_1$ matches the optimal (Bj\"ornson) structure computed with its own powers and regularisations to $\epsilon\approx0.5\%$, uniformly over channels. The residual interference scales as $\epsilon^2$ and saturates near $-45$\,dB, whereas WMMSE reaches $-61$\,dB at 30\,dB. The floor costs rate only when the target SINR exceeds it (high SNR, well-conditioned channels). It is a precision limit, not a site mismatch: fine-tuning on site data closes almost nothing.
+  \item \textbf{Idea} (iterative refinement). The effective channel $\Em=\tilde\Gm\Cm_1=\tilde\Hm\Wm_1$, $E_{kj}=\tilde\h_k\w_j$, is computed exactly; its off-diagonal entries \emph{are} the residual interference. A second network reads $(\tilde\Gm,\Em,\mathrm{SNR},p)$ per pair and outputs a correction:
+  \begin{equation}
+    \Cm_2=\Cm_1+\Delta_\phi(\tilde\Gm,\Em,\mathrm{SNR},p).
+  \end{equation}
+  Since the error is measured exactly, a correction accurate to 10\% divides the error by 10, in principle.
+  \item \textbf{Training.} Same blocks as the base, output layer initialised to zero ($\Cm_2=\Cm_1$ at start), base frozen, same loss.
+  \item \textbf{Effect.} Leakage $-46\to-55$\,dB. At 30\,dB, zero-shot: St-Catherine 33.7 (WMMSE 300: 33.6), D\'ecarie 35.3 (35.0), Ericsson 35.9 (36.2), 36.1 when the same block is applied 4 times.
+  \item \textbf{Policy.} Only above 20\,dB (loss $\le0.02$ below); $+363$\,k MAC per pass.
+  \item \textbf{Did not work} (three attempts): feeding $\Em$ inside a network trained in one go, a weight-shared iterated block, a pass trained with estimation error.
+\end{itemize}
+
+\subsection{Channel estimator (delay domain)}
+A channel is a sum of few paths, $H(f)=\sum_pa_pe^{-j2\pi f\tau_p}$: in the delay domain its energy sits in a few short taps, while noise spreads over all taps.
+\begin{align}
+  &\text{comb pilots: user $k$ on subcarriers } k,k+K,\dots\ (N=F/K=153),\qquad \mathbf{y}_k\in\mathbb{C}^{N\times M}\ \text{(LS)},\\
+  &\mathbf{g}_k=\tfrac1N\mathbf{D}^H\mathbf{y}_k\ \ (\text{IDFT on } T=2N=306 \text{ taps}),\\
+  &\hat{\mathbf{g}}_k[t]=\textstyle\sum_{i=-1}^{1}c_i[t]\,\mathbf{g}_k[t+i]\ \ \text{(common to all antennas)},\quad
+  \hat\h_k(f)=\mathrm{DFT}(\hat{\mathbf{g}}_k)[f].
+\end{align}
+\begin{itemize}
+  \item $c[t]$ comes from 2 attention layers over the delay taps; input per tap: $[\Re\mathbf{g}_k[t],\Im\mathbf{g}_k[t],\log\text{power}]$ plus a position embedding. Once $c$ is chosen, the estimator is a data-adaptive linear filter, close to a Wiener filter but tuned for the channel direction.
+  \item It estimates the channel direction 5--7.5\,dB better than LMMSE. A genie estimator (exact covariance) would add only 0.03--0.4\,bps/Hz at 20\,dB.
+\end{itemize}
+
+\subsection{Training, and which network is used where}
+\begin{itemize}
+  \item Loss $\mathcal{L}=-\mathbb{E}\big[R(\Wm_\theta)/R(\Wm_{\mathrm{RZF}})\big]$, rate on the true channel.
+  \item \emph{Perfect CSI results}: precoder trained on 3GPP, SNR $\sim\mathcal{U}(0,30)$\,dB, $M8K4$ and $M64K8$ together.
+  \item \emph{From pilots (v0)}: estimator + precoder trained end to end (data SNR 0--25\,dB, pilot SNR $\mathcal{U}(0,20)$\,dB); second pass trained under perfect CSI on the other base and transferred unchanged. 30\,dB is outside the v0 training range.
+  \item \emph{Energy and FPGA}: 2-, 4- and 8-layer precoders trained and tested on the same St-Catherine / Ericsson positions (lab protocol, single carrier, $M=64$, $K=4$), quantised with ART.
+\end{itemize}
+
+%=====================================================================
+\section{Results}
+\begin{table}[h]\centering\small
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}lccc|ccc@{}}
+\toprule
+& \multicolumn{3}{c|}{Perfect CSI, 30\,dB, zero-shot} & \multicolumn{3}{c}{From pilots (20\,dB pilot), 30\,dB}\\
+Site & base & + 2nd pass & WMMSE 300 & \ours{v0} & Wiener + WMMSE 100 & LMMSE + robust WMMSE 100\\
+\midrule
+St-Catherine & 33.32 & \ours{33.69} & 33.58 & \ours{31.87} & 30.74 & 30.03\\
+D\'ecarie & 34.80 & \ours{35.28} & 35.00 & \ours{33.47} & 32.32 & 31.19\\
+Ericsson & 35.26 & 35.88 & 36.15 & \ours{35.01} & 34.65 & 32.99\\
+\bottomrule
+\end{tabular}}
+\caption{Sum rate (bps/Hz), $M=8$, $K=4$. Perfect CSI: on par with converged WMMSE (significantly above only at D\'ecarie). From pilots: significant in 17 of 18 cases (3 sites $\times$ pilot 0/10/20\,dB $\times$ 20/30\,dB). ``Wiener'': closed-form delay-domain Wiener on the estimated power-delay profile. With adaptive modulation (BER target $10^{-3}$, uncoded), v0 transmits the highest or tied-highest rate everywhere (Ericsson, pilot 10\,dB, 30\,dB: 24.2 vs 22.2).}
+\end{table}
+\begin{figure}[h]\centering
+\includegraphics[width=\linewidth]{../fig2_zeroshot_fortSNR.pdf}
+\caption{Zero-shot, perfect CSI: base, second pass, repeated pass, converged WMMSE (labels in French).}
+\end{figure}
+\begin{figure}[h]\centering
+\includegraphics[width=\linewidth]{../fig1_pilotes_sites.pdf}
+\caption{Full chain from pilots ($M=8$, $K=4$) against classical estimation + precoding chains.}
+\end{figure}
+
+%=====================================================================
+\section{Cost}\label{sec:cost}
+\subsection{Complexity}
+Real multiply--accumulates (MAC) per subcarrier; one complex product $=4$ real MAC; $n$ = iterations.
+\begin{table}[h]\centering\small
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}lllrrl@{}}
+\toprule
+Method & Inversion & MAC per subcarrier & $M64K4$ & $M64K8$ & Bits$^\dagger$\\
+\midrule
+RZF & $K\times K$, once & $4K^2M+O(K^3)+4MK^2$ & 9.0\,k & 35.9\,k & 12--14\\
+WMMSE (Shi 2011), our count & $M\times M$ per it. & $\approx4M^3$ per it. & 1.19\,M/it. & 1.33\,M/it. & \multirow{2}{*}{12--15}\\
+R-WMMSE (Zhao 2023) & $K\times K$ per it. & $4K^2M+4MK^2+n\,c_K$ & $9.0\,\text{k}+1.1\,\text{k}\,n$ & $36\,\text{k}+7.1\,\text{k}\,n$ & \\
+WMMSE as counted in SiPS / BitAdapt & $M\times M$ per user, per it. & $\approx K\tfrac83M^3$ per it. (SiPS eq.~12) & 2.88\,M/it. & --- & ---\\
+\midrule
+\ours{Ours, 8 layers} & none & $4K^2M+L\,(K^2c_{\text{tok}}+4K^3d)+4MK^2$ & \ours{738\,k} & \ours{3.03\,M} & \ours{3--9}\\
+\ours{Ours, 2 layers (FPGA)} & none & same, $L=2$, $h=16$ & \ours{143\,k} & --- & \ours{3--9}\\
+\ours{+ second pass (SNR $>20$\,dB)} & none & $+4$ layers & \ours{+363\,k} & --- & \ours{2--5}\\
+\midrule
+Estimation: LMMSE / ours ($M=8$) & --- & per subcarrier, amortised & \multicolumn{2}{c}{19.6\,k / 161\,k} & 11--14 / 5--8\\
+\bottomrule
+\end{tabular}}
+\vspace{4pt}
+
+\begin{tabular}{@{}lcc@{}}
+\toprule
+WMMSE iterations to reach our rate & 2 layers & 8 layers\\
+\midrule
+St-Catherine ($M64K4$, hard channel) & $\approx24$ & $\approx220$\\
+Ericsson ($M64K4$, easy channel) & $\approx1.5$ & $\approx85$\\
+UMi massive ($M64K8$), 20\,dB / 30\,dB & --- & $\approx2000$ / not reached\\
+\bottomrule
+\end{tabular}
+\caption{Complexity. $c_K$: one R-WMMSE iteration ($\approx1.1$\,k for $K=4$, $7.1$\,k for $K=8$); $c_{\text{tok}}$: dense layers per token and per layer ($\approx5.3$\,k MAC). $^\dagger$Classical: smallest fixed-point width losing $\le1\%$ (block exponent per column, Jacobi + LDL$^H$, table + Newton reciprocals). Ours: widths learned by ART, counted as $b+1$ signed bits; ART tolerates a larger loss (3.6\% St-Catherine, 5.7\% Ericsson vs 32 bits).\label{tab:cplx}}
+\end{table}
+\begin{itemize}
+  \item For $K=4$ we do more multiplications than R-WMMSE at practical iteration counts, at much lower precision. For $K=8$ we do fewer than R-WMMSE at our rate (3.03\,M vs $\approx14$\,M).
+  \item Our cost is fixed: it does not depend on how hard the channel is. It is almost independent of $M$ and grows with $K^2$.
+\end{itemize}
+
+\subsection{Energy and energy efficiency}
+\begin{itemize}
+  \item ASIC model (lab \texttt{Energy.py} v5, Moons et al.\ 2017): $E=\sum_{\text{MAC}}E_{\text{MAC}}(b)+$ memory accesses, $E_{\text{MAC}}(b)\propto(b/16)^\beta$, $b=\max(b_w,b_a)$. Ours at $b+1$ bits. Classical at 16 bits and at the measured widths (13\,b St-Catherine, 15\,b Ericsson; 9--29\% less energy). Not counted: our LayerNorm, GELU, $1/\sqrt{x}$ ($+0.03$ to $+0.12$\,\textmu J for 8 layers); block-exponent handling of the classical ($+12$--25\%).
+  \item $\mathrm{EE}=\text{rate}/\text{energy per precoder}$ [(bps/Hz)/\textmu J]. EE alone favours methods that compute little (RZF, 1--5 WMMSE iterations); the fair reading is at equal rate.
+\end{itemize}
+\begin{table}[h]\centering\small
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}llcccccc@{}}
+\toprule
+Case (perfect CSI) & Ours & rate & \textmu J & WMMSE it.\ at that rate & WMMSE \textmu J (16\,b / meas.) & EE ratio 16\,b & EE ratio meas.\\
+\midrule
+\multirow{2}{*}{St-Catherine, $M64K4$} & 2 layers & 24.07 & 0.034 & $\approx24$ & 0.070 / 0.051 & \ours{$\times2.0$} & \ours{$\times1.5$}\\
+ & 8 layers & 26.61 & 0.154 & $\approx220$ & 0.52 / 0.38 & \ours{$\times3.3$} & \ours{$\times2.4$}\\
+\multirow{2}{*}{Ericsson, $M64K4$} & 2 layers & 34.35 & 0.041 & $\approx1.5$ & 0.019 / 0.017 & $\times0.5$ & $\times0.4$\\
+ & 8 layers & 38.48 & $\approx0.19$ & $\approx85$ & 0.21 / 0.19 & $\times1.1$ & $\times1.0$\\
+Massive UMi, $M64K8$, 20\,dB & 8 layers$^\ddagger$ & 40.62 & 1.29 & 300 / $\approx2000$ & 3.6 / $\approx24$ (16\,b) & \multicolumn{2}{c}{$\times2.8$ at $-0.8$\,bps/Hz / $\approx\times18$ at equal rate}\\
+\midrule
+RZF: St-Cath., Ericsson, massive & --- & 17.0 / 33.4 / 24.5 & 0.016 / 0.016 / 0.052 & \multicolumn{4}{l}{EE $1.5$--$15\times$ ours, rate $-7$ to $-10$ / $-1$ to $-5$ / $-16$\,bps/Hz}\\
+\bottomrule
+\end{tabular}}
+\caption{Energy at equal rate, ASIC model. $^\ddagger$Not quantised by ART (8 bits assumed); R-WMMSE energy beyond 300 iterations extrapolated (cost affine in $n$); 1000 iterations give 40.52 ($-0.1$) for $\approx\times9$.}
+\end{table}
+\begin{itemize}
+  \item \textbf{MIMO vs massive.} Our advantage appears when WMMSE needs many iterations: hard channel, high rate, many users. On an easy channel (Ericsson: few paths, well-separated users) the first WMMSE iterations do most of the work and cost little, while our cost is fixed. With $K=8$ and unequal powers, WMMSE converges very slowly and each iteration costs more ($8\times8$ inversion).
+  \item \textbf{Full chain from pilots} ($M8K4$, v0 quantised end to end): 0.151\,\textmu J per subcarrier ($\le20$\,dB), 0.178 above. LMMSE + WMMSE reaches our rate only at pilot 20\,dB and 20\,dB, where it is $1.3$--$2.4\times$ cheaper; elsewhere it stays 0.6--8.9\,bps/Hz below after 100 iterations.
+  \item \textbf{System level.} With the precoder recomputed once per slot, our extra compute over RZF is paid back by the rate gain above 1.0--1.6\,W radiated (St-Catherine), 3.4--6.8\,W (Ericsson); macro cells radiate 20--40\,W.
+\end{itemize}
+\begin{figure}[h]\centering
+\includegraphics[width=\linewidth]{../fig9_efficacite_energetique.pdf}
+\caption{EE versus achieved rate (classical at 16 bits; dashed: measured widths). An iterative method traces a curve; compare vertically. $\times n$: EE of our point over EE of R-WMMSE at the same rate. (d): full chain from pilots, $M8K4$.}
+\end{figure}
+
+\subsection{FPGA (Alveo U280, Vitis HLS 2022.2)}
+\begin{itemize}
+  \item \textbf{ART adapted to FPGA.} With constant weights, a weight$\times$activation product becomes a LUT adder tree: cost $\propto b_wb_a$, no DSP for $b_w\le4$. Fitted on 68 HLS syntheses, $\text{LUT/MAC}\approx0.80\,b_wb_a-1.76\,b_a+11.6$ ($b_w=2..4$), used in the ART loss instead of energy: 24.56\,bps/Hz (above the energy objective, 24.07), weights 2--3 bits.
+  \item \textbf{Chain.} Integer reference (no division: $1/\sqrt{x}$ by table + one Newton step), generated HLS C++ bit-exact with it, RTL co-simulation, place and route, power from simulation activity (SAIF).
+  \item \textbf{Fair comparison} (St-Catherine; RZF and WMMSE implemented with the same flow, block floating point 13 bits, no division): RZF 0.59\,\textmu J (16.96\,bps/Hz), WMMSE 35 it.\ 4.37\,\textmu J (24.6), ours folded 1.92\,\textmu J (24.56): EE $\times2.3$ at equal rate. FPGA and ASIC-model energies are not comparable in absolute terms (routing, LUT logic, clock tree).
+  \item \textbf{Architectures.} Folded ($S=8$ cycles per token): routed at 292\,MHz, 64\,k LUT, 422 DSP, 64 subcarriers in 8441 cycles, $\approx15$ instances per card. Unrolled and pipelined: 64 subcarriers in 1127 cycles (co-simulation passed, routing pending).
+  \item \textbf{Caveats.} SAIF annotates 40--59\% of the nets; WMMSE routed at 263\,MHz (below the 3.4\,ns target); WMMSE cycles at 35 and 220 iterations extrapolated; the FPGA cost misses activation storage ($\approx1$ LUT per stored bit; quantising activations where they are produced removed 14\% of the LUT, bit-exact).
+\end{itemize}
+
+%=====================================================================
+\section{Assumptions and limits}
+\textbf{Exact (no approximation)}
+\begin{itemize}
+  \item Linear precoding, single-antenna users, total power constraint, perfect CSI $\Rightarrow$ $\Wm=\Hm^H\Cm$, and $\Gm$ is sufficient.
+\end{itemize}
+\textbf{Approximations}
+\begin{itemize}
+  \item $\Cm$ is learned, not computed: interference floor $\approx-45$\,dB ($-55$\,dB with the second pass). The network's $\Cm$ is 15--20\% away from WMMSE's, another stationary point.
+  \item At fixed size the network trades precision for SNR range (training up to 40\,dB lowers the floor but degrades 0--30\,dB).
+  \item Imperfect CSI: restricting to $\mathrm{range}(\hat\Hm^H)$ is exact only for isotropic estimation error; no measurable cost in our tests.
+  \item Precoder interpolated linearly in frequency between computed subcarriers (step rule calibrated once, on UMi).
+\end{itemize}
+\textbf{Not covered}
+\begin{itemize}
+  \item Per-antenna power constraints, PA non-linearity, low-resolution DACs: the optimum leaves $\mathrm{range}(\Hm^H)$.
+  \item Large $K$: $K^2$ tokens and $O(K^3d)$ mixing per layer.
+\end{itemize}
+\textbf{Evaluation limits}
+\begin{itemize}
+  \item Zero-shot on 3 lab sites (ranking checked on 3 angle conventions; the right one to confirm). One seed for the base, two for the second pass (difference $\le0.05$); bootstrap CIs on the main claims.
+  \item Energy: perfect CSI, single carrier; massive model not quantised by ART; FPGA for the 2-layer precoder only.
+\end{itemize}
+
+\section*{Open points}
+\begin{itemize}
+  \item v0 (estimator + 8 layers + second pass) on FPGA; ART cost including activation storage.
+  \item Per-antenna power constraint (compare with PAPC-WMMSE).
+  \item Per-user rate control over the band (extension of Emery et al.).
+\end{itemize}
+\end{document}
