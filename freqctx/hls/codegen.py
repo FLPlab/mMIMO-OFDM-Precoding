@@ -946,10 +946,12 @@ def main():
     ap.add_argument("--cmul", default="dsp", choices=["dsp", "fabric"],
                     help="multiplications par les constantes 16 bits (quantification, rescale) en DSP ou en LUT")
     ap.add_argument("--fold", type=int, default=8, help="arch fold : cycles par token S (puissance de 2)")
+    ap.add_argument("--preq", action="store_true",
+                    help="arch fold : entrees de a, b, f1, f2 quantifiees par le producteur (tokens de b+1 bits, bit a bit identique)")
     a = ap.parse_args()
     if a.arch == "fold":
         from hls.foldgen import FoldArch, FoldProject
-        arch = FoldArch.make(a.fold, a.nsc or 64, a.cmul)
+        arch = FoldArch.make(a.fold, a.nsc or 64, a.cmul, a.preq)
     else:
         arch = ARCHS[a.arch]
         arch = Arch(arch.name, arch.dataflow, arch.unrolled, a.ant or arch.ant, a.nsc or arch.nsc, a.cmul)

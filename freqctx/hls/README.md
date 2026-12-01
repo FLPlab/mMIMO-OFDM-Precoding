@@ -149,3 +149,23 @@ registres/FIFO de tokens (~30 k LUT) et supprimerait la double file xq ; (b) res
 (mantisses alignées sur l'exposant minimal ; change la numérique, à mesurer) ; (c) ANT = 1/2 pour S = 8 (étages par
 antenne à mi-régime) ; (d) cosimulation RTL d'un lot pour valider les profondeurs de FIFO.
 
+
+## Option `--preq` (fold) et mesures après routage (30 nov.)
+
+`--preq` (arch `fold`, défaut inchangé : sortie identique octet pour octet sans l'option) : les entrées des couches
+a, b, f1, f2 sont quantifiées par le PRODUCTEUR au lieu du consommateur — `ln2` émet trois versions de x
+(quantifiées par a, b et f1), `tri` quantifie t par f1, `dense_f1` quantifie la sortie GELU par f2. Les tokens
+correspondants passent de `act_t` (18-19 bits) à b + 1 bits (x : 35 × 19 → 35 × 5-7 bits ; [x, t] : 67 × 19 → 67 × 7 ;
+h : 16 × 19 → 16 × 9), les couches denses n'ont plus de registres `xr` ni d'étage de quantification. Même fonction
+appliquée à la même valeur : bit à bit identique (aucune perte de débit). Le flux résiduel e (tok_t), les LayerNorm et
+la lecture restent en `act_t` comme dans ART (le résiduel n'y est pas quantifié). Code : `FoldDense.source(io['preq'])`,
+`FoldStages._ln2_preq`, `qcall` dans `foldgen.py`.
+
+| fold S=8, 2 couches λ=0,3 | LUT | FF | DSP | BRAM36 | horloge routée | cosim | P dyn. (SAIF) |
+|---|---|---|---|---|---|---|---|
+| `l2_fold8_l03_d` (référence) | 74,6 k | 110,5 k | 410 | 11 | 3,33 ns (300 MHz) | PASS 1 024 SC | 4,58 W |
+| `l2_fold8_l03_preq` | 64,4 k | 100,3 k | 422 | 11 | 3,42 ns (292 MHz) | PASS 1 024 SC | 4,25 W |
+
+Puissance : `scripts/cosim_saif.sh` (hls_work) rejoue la simulation RTL avec horloge à la période d'implantation,
+enregistre une SAIF sur 2 lots en régime établi, renomme la hiérarchie (bd_0_i/hls_inst/inst) et relance
+`report_power` sur le dcp routé (59 % des réseaux annotés, le reste en taux par défaut).
