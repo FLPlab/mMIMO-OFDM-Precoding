@@ -158,38 +158,74 @@ avec $\mathbf{A}=\diag(\omega_k|u_k|^2)$, $\mathbf{B}=\diag(\omega_ku_k)$, $\mu=
 %=====================================================================
 \section{Complexité et énergie : MIMO et MIMO massif}
 \begin{table}[h]\centering\small
-\resizebox{\linewidth}{!}{\begin{tabular}{@{}lcc@{}}
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}llcc@{}}
 \toprule
-$M=64$ & \textbf{MIMO, $K=4$} & \textbf{Massif, $K=8$}\\
+$M=64$ & Ordre & \textbf{MIMO, $K=4$} & \textbf{Massif, $K=8$}\\
 \midrule
-\multicolumn{3}{@{}l}{\emph{MAC par sous-porteuse}}\\
-RZF & 9,0\,k & 35,9\,k\\
-R-WMMSE & 9,0\,k + 1,1\,k/it. & 36\,k + 7,1\,k/it.\\
-WMMSE, forme $M\times M$ & 1,19\,M/it. & 1,33\,M/it.\\
-\nous{Nous, 8 couches} & \nous{738\,k} & \nous{3,03\,M}\\
+\multicolumn{4}{@{}l}{\emph{Coût d'un précodeur (MAC par sous-porteuse)}}\\
+RZF & $O(K^2M+K^3)$ & 9,0\,k & 35,9\,k\\
+WMMSE, forme $M\times M$ & $O(nM^3)$ & 1,19\,M par it. & 1,33\,M par it.\\
+R-WMMSE & $O(K^2M+nK^3)$ & 9,0\,k + 1,1\,k par it. & 36\,k + 7,1\,k par it.\\
+\nous{Nous, 8 couches} & $O(K^2M+LK^2dh+LK^3d)$ & \nous{738\,k} & \nous{3,03\,M}\\
 \midrule
-\multicolumn{3}{@{}l}{\emph{À débit égal}}\\
-It.\ de R-WMMSE pour notre débit & 220 (St-Cath.) ; 85 (Ericsson) & $\approx2000$ à 20\,dB ; jamais à 30\,dB\\
-MAC de R-WMMSE à ce débit & 254\,k ; 104\,k & $\approx14$\,M\\
-Bits : classiques / nous & 12--15 / 3--9 & 12 / 8 (supposé)\\
-Énergie R-WMMSE (16 bits) / nous & 0,52 / \nous{0,15}\,\textmu J (St-Cath.) & $\approx24$ / \nous{1,29}\,\textmu J\\
-\nous{Gain d'EE} (débit/énergie) & \nous{$\times$3,3} St-Cath.\ ($\times$2,4 aux bits mesurés) ; $\times$1,1 Ericsson & \nous{$\approx\times18$} ($\times$2,8 contre 300 it.)\\
+\multicolumn{4}{@{}l}{\emph{À débit égal (ce qui compte)}}\\
+It.\ de R-WMMSE pour notre débit & & 220 (St-Cath.) ; 85 (Ericsson) & $\approx2000$ à 20\,dB ; jamais à 30\,dB\\
+MAC : R-WMMSE / nous & & 254\,k / 738\,k (St-Cath.) & \nous{$\approx14$\,M / 3,03\,M}\\
+Bits : classiques / nous & & 12--15 / 3--9 & 12 / 8 (supposé)\\
+Énergie : R-WMMSE (16 bits) / nous & & 0,52 / \nous{0,15}\,\textmu J (St-Cath.) & $\approx24$ / \nous{1,29}\,\textmu J\\
+\nous{Gain d'EE} (débit/énergie) & & \nous{$\times3{,}3$} St-Cath.\ ($\times2{,}4$ bits mesurés) ; $\times1{,}1$ Ericsson & \nous{$\approx\times18$} ($\times2{,}8$ contre 300 it.)\\
 \midrule
-RZF : débit perdu face à nous & $-10$ (St-Cath.) ; $-5$ (Ericsson) & $-16$\\
+RZF : débit perdu face à nous & & $-10$ (St-Cath.) ; $-5$ (Ericsson) & $-16$\\
 \bottomrule
 \end{tabular}}
-\caption{Modèle d'énergie ASIC du labo \cite{moons2017}, CSI parfait. Nous : bits appris par ART ($b+1$). Massif : modèle non quantifié par ART, énergie de R-WMMSE extrapolée au-delà de 300 it. FPGA (Alveo U280, routé, puissance mesurée), 2 couches, St-Catherine : 1,92\,\textmu J contre 4,37 pour WMMSE au même débit, \nous{$\times$2,3}.}
+\caption{$n$ : itérations ; $L$, $d$, $h$ : couches, largeur d'état (16), largeur FFN (32). Modèle d'énergie ASIC du labo \cite{moons2017}, CSI parfait ; nous : bits appris par ART ($b+1$). Massif : modèle non quantifié par ART, énergie de R-WMMSE extrapolée au-delà de 300 it.}
 \end{table}
 \begin{itemize}
-  \item On fait plus de MAC que R-WMMSE, mais sur 3 à 9 bits au lieu de 12 à 15.
-  \item Notre coût est fixe ; celui de WMMSE croît avec le nombre d'itérations nécessaires.
+  \item MIMO ($K=4$) : 3$\times$ plus de MAC que R-WMMSE à débit égal, mais sur 3 à 9 bits au lieu de 12 à 15.
+  \item Massif ($K=8$) : WMMSE converge lentement ; même en MAC, nous sommes 4$\times$ moins chers.
   \item Canal facile (Ericsson) : quelques itérations de WMMSE suffisent, égalité.
-  \item Canal difficile, beaucoup d'utilisateurs : WMMSE converge lentement, notre avantage grandit.
+  \item Notre coût est fixe ; celui de WMMSE croît avec les itérations nécessaires.
 \end{itemize}
 \begin{figure}[h]\centering
 \includegraphics[width=0.92\linewidth]{../fig9_efficacite_energetique.pdf}
 \caption{EE en fonction du débit atteint : comparer à la verticale (débit égal).}
 \end{figure}
+
+%=====================================================================
+\section{FPGA (Alveo U280, Vitis HLS)}
+Objectif : une instance calcule 1\,092 précodeurs par créneau de 0,5\,ms (un tiers d'une bande de 100\,MHz).
+\begin{itemize}
+  \item \textbf{ART adapté au FPGA} : poids figés $\Rightarrow$ produit en LUT, coût $\propto b_wb_a$. Calibré sur 68 synthèses : $\text{LUT/MAC}\approx0{,}80\,b_wb_a-1{,}76\,b_a+11{,}6$.
+  \item Résultat : poids sur 2-3 bits, aucun DSP pour les poids, 24,56\,bps/Hz (objectif énergie : 24,07).
+  \item \textbf{Chaîne} : référence entière sans division $\to$ C++ HLS généré $\to$ cosimulation RTL bit à bit $\to$ routage $\to$ puissance mesurée.
+\end{itemize}
+\begin{center}\small
+\begin{tabular}{@{}llrrl@{}}
+\toprule
+Architecture & Principe & 64 SC (cycles) & LUT & État\\
+\midrule
+Couche par couche & un bloc partagé & 1,06\,M & 90\,k & synthèse\\
+Déroulée, pipelinée & 13 processus en flux & 1\,127 & $\approx280$\,k & cosim OK, routage en cours\\
+\nous{Repliée, 2 couches} & un jeton en 8 cycles & 8\,441 & \nous{64\,k} & \nous{routée 292\,MHz, $\approx15$ par carte}\\
+Repliée, 8 couches & idem & 8\,991 & 703\,k (est.) & synthèse, 1 par carte\\
+\bottomrule
+\end{tabular}
+
+\vspace{6pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+St-Catherine, même outil, routé & débit & MHz & \textmu J / précodeur & EE\\
+\midrule
+RZF & 16,96 & 295 & 0,59 & 28,7\\
+WMMSE 35 it.\ (notre débit) & 24,6 & 263 & 4,37 & 5,6\\
+\nous{Nous, repliée 2 couches} & \nous{24,56} & 292 & \nous{1,92} & \nous{12,8}\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item À débit égal : $\times2{,}3$ en EE face à WMMSE, comme avec le modèle ASIC. RZF reste devant en EE, avec 7,6\,bps/Hz de moins.
+  \item Classiques en virgule flottante par bloc 13 bits, sans division ; puissance par activité de simulation (40--59\,\% des nœuds).
+\end{itemize}
 
 %=====================================================================
 \section{Pas fréquentiel adaptatif}
@@ -212,6 +248,22 @@ avec $\tau_{\mathrm{rms}}$ (étalement des retards) estimé depuis les pilotes, 
   \item Une graine pour la base ; 3 sites de test ; convention d'angles à confirmer.
   \item Énergie en CSI parfait ; FPGA pour le modèle 2 couches seulement.
 \end{itemize}
+
+%=====================================================================
+\clearpage
+\section*{Annexe : figures}
+\begin{figure}[h]\centering
+\includegraphics[width=0.95\linewidth]{../fig2_zeroshot_fortSNR.pdf}
+\caption{Zero-shot, CSI parfait : base, deuxième passe, passe répétée, WMMSE convergé.}
+\end{figure}
+\begin{figure}[h]\centering
+\includegraphics[width=0.95\linewidth]{../fig1_pilotes_sites.pdf}
+\caption{Chaîne complète depuis les pilotes contre les chaînes classiques.}
+\end{figure}
+\begin{figure}[h]\centering
+\includegraphics[width=0.95\linewidth]{../fig8_ber.pdf}
+\caption{Modulation adaptative par flux (BER cible $10^{-3}$, non codé) : débit transmis.}
+\end{figure}
 
 \begin{thebibliography}{9}\small
 \bibitem{shi2011} Q.~Shi, M.~Razaviyayn, Z.-Q.~Luo, C.~He, « An iteratively weighted MMSE approach to distributed sum-utility maximization for a MIMO interfering broadcast channel », \emph{IEEE Trans.\ Signal Process.}, 2011.
