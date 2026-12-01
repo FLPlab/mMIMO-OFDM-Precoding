@@ -1907,6 +1907,23 @@ v0 (encodeur + v2 + 2e passe au-delà de 20 dB) portée en PyTorch (écart avec 
 - Classique en M8K4 : 11-12 bits (20 dB), 13-14 bits (30 dB) mesurés ; LMMSE (19,6 k MAC/SC) + WMMSE 100 it. : 0,14-0,21 µJ en forme Gram, 0,45-0,67 µJ en forme M×M. **À débit égal, le classique n'atteint notre débit qu'à pilote 20 dB et 20 dB** (34-69 it., 1,3-2,4× moins cher que nous en Gram) ; ailleurs, à 100 it., il a 0,6 à 8,9 bps/Hz de moins pour une énergie comparable (Gram) ou 3-3,8× plus élevée (M×M).
 - Réserves : une graine ; exposant de bloc par utilisateur ajouté sur le signal de l'encodeur (non compté) ; LayerNorm, GELU, softmax, rsqrt non comptés ; bits classiques mesurés sur WMMSE non robuste.
 
+### FPGA : RZF et R-WMMSE implantés avec le même outil (comparaison équitable) (`hls/classical/`, `results/classical_fpga/fpga_table.json`)
+xcu280, Vitis HLS 2022.2 + Vivado hors contexte, M = 64, K = 4, St-Catherine (20 000 canaux) ; virgule flottante par bloc (exposant par colonne), équilibrage de Jacobi + LDLᴴ, réciproques par table + Newton, aucune division ; b = 13 perd ≤ 0,10 bps/Hz jusqu'à 220 it., b = 14 ≤ 0,03. Simulation C bit à bit avec la référence entière ; cosimulation RTL réussie (RZF, WMMSE 5 et 30 it.) ; placement-routage à 3,4 ns ; puissance Vivado avec l'activité SAIF de la cosimulation, notre fold S = 8 mesuré de la même façon. Énergie = P_dyn × cycles × 3,4 ns / 64.
+
+| | débit | LUT | DSP | Fmax routé | 64 SC | P dyn. | énergie / précodeur | bande 5G / instance |
+|---|---|---|---|---|---|---|---|---|
+| RZF | 16,96 | 66 k | 290 | 295 MHz | 27,8 µs | 1,35 W | **0,59 µJ** | 0,35 |
+| WMMSE 5 it. | 21,6 | 96 k | 410 | 263 MHz | 31,2 µs | 2,58 W | 1,12 µJ | 0,31 |
+| WMMSE 30 it. | 24,4 | id. | | | 70,4 µs | 3,90 W | 3,84 µJ | 0,14 |
+| WMMSE 35 it. (≈ notre débit) | 24,6 | id. | | | ≈ 80 µs | 3,90 W | 4,37 µJ | 0,12 |
+| WMMSE 220 it. (≈ notre 8 couches) | 26,6 | id. | | | ≈ 440 µs | 3,90 W | 24,0 µJ | 0,022 |
+| **notre fold S = 8, 2 couches** | **24,56** | 75 k | 410 | 300 MHz | 28,1 µs | 4,58 W | **2,05 µJ** | **0,35** |
+
+- **Sur FPGA réel, à débit égal (WMMSE 30-35 it.), notre précodeur consomme 2,1× moins d'énergie**, va 2,5-2,9× plus vite par instance et sert 3,3× plus de bande par carte. Au niveau du 8 couches, WMMSE (220 it.) coûterait 24 µJ et ne couvrirait que 2 % de la bande par instance.
+- **RZF reste 3,5× moins cher en énergie** (même surface, même débit d'entrée) mais perd 7,6 bps/Hz ; WMMSE 5 it. coûte la moitié de notre énergie pour −3 bps/Hz.
+- Confirme sur FPGA la conclusion du modèle de Moons (avantage à débit égal face à WMMSE, pas face à RZF).
+- Réserves : SAIF couvre 40-59 % des nets (vectorless : 3,9 / 7,0 / 4,2 W, surestime WMMSE) ; WMMSE ne tient pas 3,4 ns (263 MHz ; moins de partage d'opérateurs l'améliorerait) ; cycles à 35 et 220 it. extrapolés (512 cycles/it. par construction) ; b = 13 synthétisé seulement ; canal parfait mono-porteuse ; un interblocage de FIFO dans RZF trouvé par la cosimulation et corrigé. La version 8 couches repliée n'est pas encore routée (synthèse à court de mémoire).
+
 ## Prochaine étape
 (1) 3 graines pour l'attention en fréquence D64. (2) Réduire le coût. (3) Bootstrap sur les tirages. (4) Faire le point avant d'aller plus loin (pilote 20 dB, vieillissement, M64).
 Cible principale ensuite (phases 2–3) : le régime pilote 10 dB, où il reste 2,7 à 5,9 bps/Hz après LMMSE.
