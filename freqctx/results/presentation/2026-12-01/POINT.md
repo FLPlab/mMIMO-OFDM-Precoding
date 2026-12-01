@@ -35,9 +35,15 @@ Détails et chiffres complets : `FINDINGS.md`, phases 14 à 19.
 
 ## 6. FPGA
 - Précodeur 2 couches quantifié (St-Catherine, coût FPGA intégré à ART : poids 2-3 bits sans DSP), Vitis HLS 2022.2, Alveo U280.
-- Architecture repliée (S = 8), **validée jusqu'au placement-routage** : 300 MHz réels, 75 k LUT (5,7 % de la carte), 410 DSP, cosimulation RTL bit à bit réussie. Une instance traite un tiers de bande 5G (1 092 sous-porteuses par créneau de 0,5 ms) ; de l'ordre de 15 instances par carte.
+- Architecture repliée (S = 8), **validée jusqu'au placement-routage** : 292 MHz réels, 64 k LUT (5 % de la carte), 422 DSP, cosimulation RTL bit à bit réussie. Une instance traite un tiers de bande 5G (1 092 sous-porteuses par créneau de 0,5 ms) ; de l'ordre de 15 instances par carte.
+- **Comparaison équitable : RZF et WMMSE (forme R-WMMSE) implantés avec le même outil** (virgule flottante par bloc 13 bits, sans division, cosimulation, routage, puissance mesurée par activité de simulation). Énergie par précodeur :
+  - RZF : 0,59 µJ, mais 17,0 bps/Hz ;
+  - WMMSE 5 it. : 1,12 µJ, 21,6 bps/Hz ;
+  - WMMSE 30-35 it. (notre débit) : 3,8-4,4 µJ ;
+  - **notre précodeur : 1,92 µJ, 24,6 bps/Hz** → à débit égal, **~2× moins d'énergie que WMMSE**, 2,5-2,9× plus rapide par instance. RZF reste ~3× moins cher, avec 7,6 bps/Hz de moins. Confirme le modèle d'énergie.
+- Optimisation : quantifier les activations à la sortie de la couche qui les produit (et non à l'entrée de la suivante) donne un résultat bit à bit identique avec 14 % de LUT et 7 % de puissance en moins.
 - La cosimulation a révélé deux bogues de synthèse (lecture de tables, profondeur de FIFO), corrigés dans le générateur.
-- Version déroulée (64 sous-porteuses en ~1 400 cycles) : cosimulation réussie, placement-routage en cours. Version 8 couches : générée, à synthétiser.
+- Version déroulée/pipelinée : cosimulation réussie, 64 sous-porteuses en 1 127 cycles (7,5× plus rapide que la version repliée) ; placement-routage en cours. Version 8 couches : synthèse en cours (limitée par la mémoire du serveur).
 
 ## Limites et ce qui manque (à dire nous-mêmes)
 - « Entraînement plus général » : aucun changement d'entraînement (UMa seul, mélange 3GPP, données à fort SINR) ne comble l'écart au fort SNR ; c'est la deuxième passe (architecture) qui le fait.
