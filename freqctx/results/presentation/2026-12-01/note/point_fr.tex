@@ -48,14 +48,17 @@ Une sous-porteuse : $\Hm\in\mathbb{C}^{K\times M}$ ($K$ utilisateurs, $M$ antenn
 \end{tabular}
 \end{center}
 
-\paragraph{Pourquoi lire $\Gm$ et prédire $\Cm$.}
-Résultat connu \cite{bjornson2014,zhao2023} ; démonstration en trois lignes. On écrit $\Wm=\Hm^H\Cm+\Wm_\perp$ avec $\Hm\Wm_\perp=\mathbf{0}$ :
-\begin{align*}
-  \text{(i)}\quad & \h_k\w_j=\h_k\Hm^H\mathbf{c}_j \ \ \forall k,j \quad\Rightarrow\quad \text{$\Wm_\perp$ ne change aucun SINR ;}\\
-  \text{(ii)}\quad & \|\Wm\|_F^2=\|\Hm^H\Cm\|_F^2+\|\Wm_\perp\|_F^2 \quad\Rightarrow\quad \text{$\Wm_\perp$ ne fait que consommer de la puissance ;}\\
-  \text{(iii)}\quad & \Wm_\perp=\mathbf{0}\ \text{puis remise à l'échelle} \quad\Rightarrow\quad \text{tous les SINR augmentent : à l'optimum, } \Wm=\Hm^H\Cm .
-\end{align*}
-Avec $\Wm=\Hm^H\Cm$ : $\ \Hm\Wm=\Gm\Cm\ $ et $\ \|\Wm\|_F^2=\operatorname{tr}(\Cm^H\Gm\Cm)$. Le débit et la contrainte ne dépendent que de $(\Gm,\Cm,\sigma^2)$, donc le $\Cm$ optimal est une fonction $\Cm^\star=F(\Gm,\sigma^2)$ : c'est $F$ que le réseau apprend. RZF en est le cas le plus simple, $F=(\Gm+\alpha\I)^{-1}$ ; Björnson donne la forme générale $\Cm^\star=(\Lambda\Gm+\sigma^2\I)^{-1}P^{1/2}$ (paramètres $\Lambda$, $P$ diagonaux, inconnus).
+\paragraph{Pourquoi lire $\Gm$ et prédire $\Cm$.} Résultat connu \cite{bjornson2014,zhao2023}.
+\begin{itemize}
+  \item Les $K$ canaux n'occupent que $K$ directions parmi $M$ ($4$ parmi $64$).
+  \item Une composante de faisceau hors de ces directions n'arrive chez personne : ni signal, ni interférence, seulement de la puissance perdue.
+  \item À l'optimum, chaque faisceau est donc une combinaison des canaux : $\w_j=\sum_l c_{lj}\,\h_l^H$, soit $\Wm=\Hm^H\Cm$ ($16$ nombres au lieu de $256$).
+\end{itemize}
+Ce que reçoit l'utilisateur $k$ du faisceau $j$, et la puissance émise :
+\begin{equation*}
+  \h_k\w_j=\sum_l(\h_k\h_l^H)\,c_{lj}=(\Gm\Cm)_{kj},\qquad \|\Wm\|_F^2=\operatorname{tr}(\Cm^H\Gm\Cm).
+\end{equation*}
+Signal, interférence et puissance ne dépendent que de $\Gm$ (puissances et corrélations entre utilisateurs) et de $\Cm$ : le $\Cm$ optimal est une fonction $\Cm^\star=F(\Gm,\sigma^2)$, que le réseau apprend. RZF en est le cas le plus simple, $F=(\Gm+\alpha\I)^{-1}$ ; Björnson donne la forme générale $\Cm^\star=(\Lambda\Gm+\sigma^2\I)^{-1}P^{1/2}$ ($\Lambda$, $P$ diagonaux, inconnus).
 
 \textbf{Pourquoi cela donne peu de paramètres}
 \begin{itemize}
