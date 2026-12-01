@@ -46,17 +46,14 @@ Step & Computation & Size & Learned?\\
 \end{tabular}
 \end{center}
 
-\paragraph{Why read $\Gm$ and predict $\Cm$.} Known result \cite{bjornson2014,zhao2023}.
-\begin{itemize}
-  \item The $K$ channels span only $K$ directions out of $M$ ($4$ out of $64$).
-  \item A beam component outside these directions reaches nobody: no signal, no interference, only wasted power.
-  \item At the optimum each beam is therefore a combination of the channels: $\w_j=\sum_l c_{lj}\,\h_l^H$, i.e.\ $\Wm=\Hm^H\Cm$ ($16$ numbers instead of $256$).
-\end{itemize}
-What user $k$ receives from beam $j$, and the transmitted power:
-\begin{equation*}
-  \h_k\w_j=\sum_l(\h_k\h_l^H)\,c_{lj}=(\Gm\Cm)_{kj},\qquad \|\Wm\|_F^2=\operatorname{tr}(\Cm^H\Gm\Cm).
-\end{equation*}
-Signal, interference and power depend only on $\Gm$ (user powers and correlations) and $\Cm$: the optimal $\Cm$ is a function $\Cm^\star=F(\Gm,\sigma^2)$, which the network learns. RZF is the simplest case, $F=(\Gm+\alpha\I)^{-1}$; Bj\"ornson gives the general form $\Cm^\star=(\Lambda\Gm+\sigma^2\I)^{-1}P^{1/2}$ (diagonal, unknown $\Lambda$, $P$).
+\paragraph{Why read $\Gm$ and predict $\Cm$.}
+Known result \cite{bjornson2014,zhao2023}; three-line proof. Write $\Wm=\Hm^H\Cm+\Wm_\perp$ with $\Hm\Wm_\perp=\mathbf{0}$:
+\begin{align*}
+  \text{(i)}\quad & \h_k\w_j=\h_k\Hm^H\mathbf{c}_j \ \ \forall k,j \quad\Rightarrow\quad \text{$\Wm_\perp$ changes no SINR;}\\
+  \text{(ii)}\quad & \|\Wm\|_F^2=\|\Hm^H\Cm\|_F^2+\|\Wm_\perp\|_F^2 \quad\Rightarrow\quad \text{$\Wm_\perp$ only consumes power;}\\
+  \text{(iii)}\quad & \Wm_\perp=\mathbf{0}\ \text{then rescaling} \quad\Rightarrow\quad \text{every SINR increases: at the optimum, } \Wm=\Hm^H\Cm .
+\end{align*}
+With $\Wm=\Hm^H\Cm$: $\ \Hm\Wm=\Gm\Cm\ $ and $\ \|\Wm\|_F^2=\operatorname{tr}(\Cm^H\Gm\Cm)$. Rate and constraint depend on $(\Gm,\Cm,\sigma^2)$ only, so the optimal $\Cm$ is a function $\Cm^\star=F(\Gm,\sigma^2)$: the network learns $F$. RZF is the simplest case, $F=(\Gm+\alpha\I)^{-1}$; Bj\"ornson gives the general form $\Cm^\star=(\Lambda\Gm+\sigma^2\I)^{-1}P^{1/2}$ (diagonal, unknown $\Lambda$, $P$).
 
 \textbf{Why this gives few parameters}
 \begin{itemize}
