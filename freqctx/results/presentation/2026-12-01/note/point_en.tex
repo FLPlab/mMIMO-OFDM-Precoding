@@ -314,6 +314,12 @@ Unrolled & a chain of 13 stages, continuous flow & 1\,341 & 2\,147 & 299\,k\\
 \bottomrule
 \end{tabular}}
 \end{center}
+\textbf{Why fewer resources than in the thesis}
+\begin{itemize}
+  \item Model: 8\,k parameters (2 layers) vs 348\,k (\emph{tiny}); input $\Gm$ of size $4\times4$.
+  \item Weights fixed on 2-3 bits, products in LUT: wired into the adders (unrolled) or in small 8-value ROMs in LUT (folded). Thesis: weights in BRAM, products on DSP.
+  \item Subcarriers stream through the chain at $\approx300$\,MHz; thesis: one precoder at a time, 100\,MHz.
+\end{itemize}
 \begin{center}\small
 \begin{tabular}{@{}lcccc@{}}
 \toprule

@@ -316,6 +316,12 @@ Déroulée & une chaîne de 13 étages, flux continu & 1\,341 & 2\,147 & 299\,k\
 \bottomrule
 \end{tabular}}
 \end{center}
+\textbf{Pourquoi moins de ressources que dans le mémoire}
+\begin{itemize}
+  \item Modèle : 8\,k paramètres (2 couches) contre 348\,k (\emph{tiny}) ; entrée $\Gm$ de taille $4\times4$.
+  \item Poids figés sur 2-3 bits, produits en LUT : câblés dans les additions (déroulée) ou dans de petites ROM de 8 valeurs en LUT (repliée). Mémoire : poids en BRAM, produits sur DSP.
+  \item Les SC s'enchaînent dans la chaîne à $\approx300$\,MHz ; mémoire : un précodeur à la fois, 100\,MHz.
+\end{itemize}
 \begin{center}\small
 \begin{tabular}{@{}lcccc@{}}
 \toprule
