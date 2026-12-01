@@ -513,7 +513,7 @@ L<sub>ART</sub> = −R/R<sub>réf</sub> + λ · Coût<sub>FPGA</sub>(b) / Coût<
 </tbody></table></div>
 <ul>
   <li><strong>Repliée</strong> : 1 092 précodeurs par créneau de 0,5 ms, soit un tiers d'une bande de 100 MHz (ou la bande entière au pas 3). La carte tient ~5 bandes.</li>
-  <li><strong>Déroulée</strong> : 64 SC en ~4 µs, la plus rapide par instance. 8 couches déroulées : 1,28 M LUT, ne tient pas. La version 8 couches repliée est en synthèse.</li>
+  <li><strong>Déroulée</strong> : 64 SC en ~4 µs, la plus rapide par instance. 8 couches déroulées : 1,28 M LUT, ne tient pas. La version 8 couches repliée tient sur la carte : synthèse terminée, 703 k LUT estimés (54 %), une instance, routage à faire.</li>
 </ul>
 
 <h3>Comparaison équitable : RZF et WMMSE implantés avec le même outil</h3>
@@ -548,7 +548,7 @@ L<sub>ART</sub> = −R/R<sub>réf</sub> + λ · Coût<sub>FPGA</sub>(b) / Coût<
     <li>Borne génie non valable sur RMa.</li>
   </ul></div>
   <div><h4>Suite</h4><ul>
-    <li>Routage de la déroulée et de la 8 couches repliée (en cours).</li>
+    <li>Routage de la déroulée (en cours) et de la 8 couches repliée (synthétisée).</li>
     <li>v0 complète sur FPGA.</li>
     <li>Coût ART avec le stockage des activations.</li>
     <li>Contrainte de puissance par antenne.</li>
