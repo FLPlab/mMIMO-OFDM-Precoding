@@ -249,13 +249,13 @@ Target: one instance computes 1\,092 precoders per 0.5\,ms slot (one third of a 
 \toprule
 Architecture & Principle & bps/Hz & 64 SC (cycles) & SC per slot & LUT & Inst./card & Status\\
 \midrule
-Layer by layer & one block reused & 24.1 & 1.06\,M & $\approx8$ & 90\,k & 14 & synthesis\\
-Unrolled, pipelined & a chain of 13 stages & 24.56 & 1\,127 & $\approx8\,500$ & $\approx280$\,k & 4 & co-sim OK, routing running\\
-\ours{Folded, 2 layers} & each stage: 8 cycles per token & 24.56 & 8\,441 & \ours{1\,106} & \ours{64\,k} & \ours{$\approx15$} & \ours{routed, 292\,MHz}\\
-Folded, 8 layers & same & 26.6 & 8\,991 & $\approx1\,200$ & 703\,k (est.) & 1 & synthesis\\
+Layer by layer & one block reused & 24.1 & 1.06\,M & $\approx8$ & 90\,k (7\%) & 14 & synthesis\\
+Unrolled, pipelined & a chain of 13 stages & 24.56 & 1\,127 & $\approx8\,500$ & $\approx280$\,k (21\%) & 4 & co-sim OK, routing running\\
+\ours{Folded, 2 layers} & each stage: 8 cycles per token & 24.56 & 8\,441 & \ours{1\,106} & \ours{64\,k (4.9\%)} & \ours{$\approx15$} & \ours{routed, 292\,MHz}\\
+Folded, 8 layers & same & 26.6 & 8\,991 & $\approx1\,200$ & 703\,k (54\%, est.) & 1 & synthesis\\
 \bottomrule
 \end{tabular}}
-\par\smallskip\footnotesize Need: 1\,092 SC per 0.5\,ms slot (one third of a 100\,MHz band, or the full band with step 3). SC per slot for one instance, at 292\,MHz (routed) or at the estimated clock.
+\par\smallskip\footnotesize Need: 100\,MHz at 30\,kHz = 3\,276 SC; 0.5\,ms slot; with step 3, 1\,092 precoders per slot. Folded: 8 cycles per token instead of 1 (8$\times$ less hardware). \%: share of the U280 LUTs (1.30\,M). SC per slot for one instance, at 292\,MHz (routed) or at the estimated clock.
 
 \vspace{6pt}
 \begin{tabular}{@{}lcccc@{}}
