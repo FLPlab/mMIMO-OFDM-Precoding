@@ -240,10 +240,47 @@ RZF : débit perdu face à nous & & $-10$ (St-Cath.) ; $-5$ (Ericsson) & $-16$\\
 
 %=====================================================================
 \section{FPGA (Alveo U280, Vitis HLS)}
-Objectif : une instance calcule 1\,092 précodeurs par créneau de 0,5\,ms (un tiers d'une bande de 100\,MHz).
+\textbf{Besoin}
 \begin{itemize}
-  \item \textbf{ART adapté au FPGA} : poids figés $\Rightarrow$ produit en LUT, coût $\propto b_wb_a$. Calibré sur 68 synthèses HLS d'une couche $16\times16$ ($b_w$ de 1 à 8, $b_a$ de 2 à 8) : $\text{LUT/MAC}\approx0{,}80\,b_wb_a-1{,}76\,b_a+11{,}6$.
-  \item Résultat : poids sur 2-3 bits, aucun DSP pour les poids, 24,56\,bps/Hz (objectif énergie : 24,07).
+  \item Porteuse 5G de 100\,MHz à 30\,kHz : 273 blocs $\times$ 12 = 3\,276 sous-porteuses ; créneau de 0,5\,ms.
+  \item Un précodeur par sous-porteuse et par créneau : 3\,276 précodeurs toutes les 0,5\,ms.
+  \item Avec le pas $s=3$ (1 SC sur 3, puis interpolation) : \nous{1\,092 précodeurs par créneau}, soit 2,2\,M par seconde.
+\end{itemize}
+
+\textbf{ART adapté au FPGA}
+\begin{itemize}
+  \item ART minimise $-R/R_{\mathrm{réf}}+\lambda\cdot\mathrm{Coût}(\mathbf{b})$ ; le coût était le modèle d'énergie ASIC, $\propto(\max(b_w,b_a)/16)^{1{,}9}$.
+  \item Sur FPGA, un poids figé $w$ fait de $x\cdot w$ une somme de copies décalées de $x$ (une par bit de $w$) : coût en LUT $\propto b_w\,b_a$, sans DSP.
+  \item Étalonnage : couche dense $16\times16$ déroulée (256 produits), poids aléatoires figés, Vitis HLS 2022.2, xcu280 ; LUT relevés pour 30 couples $(b_w,b_a)$, plus 38 synthèses de contrôle (poids variables, LUT ou DSP forcés).
+\end{itemize}
+\begin{center}\small
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+$b_w$ (bits de poids) & 1 & 2 & 3 & 4 & 6 & 8\\
+\midrule
+LUT par produit ($b_a$ de 2 à 8) & 4,5--6,5 & 7,2--11,6 & 12,0--16,4 & 16,9--21,4 & 22--25 & 23--26\\
+DSP par produit & 0 & 0 & 0 & 0 & 0,17--0,23 & 0,39--0,43\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item Ajustement ($b_w=2$ à 4, $R^2=0{,}83$) : $\ \text{LUT/produit}\approx0{,}80\,b_wb_a-1{,}76\,b_a+11{,}6$ ; $\ b_w=1$ : $0{,}36\,b_a+3{,}9$.
+  \item Coût dans ART : $\sum_{\text{couches}}N_{\text{produits}}\times\text{LUT/produit}(b_w,b_a)$, dérivable ; contrainte $b_w\le4$ (zone sans DSP).
+\end{itemize}
+\begin{center}\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Objectif d'ART (2 couches, St-Catherine) & bps/Hz & poids & activations\\
+\midrule
+Énergie ASIC (avant) & 24,07 & 2--8 bits & 3--8 bits\\
+\nous{FPGA, $\lambda=0{,}3$ (retenu)} & \nous{24,56} & \nous{2--3 bits} & 4--8 bits\\
+FPGA, $\lambda=1$ & 23,21 & 1--2 bits & 3--8 bits\\
+FPGA, $\lambda=5$ & 21,74 & 1 bit & 3--6 bits\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item Non compté dans ce coût : $\Gm$, $\Wm$, le produit triangulaire (valeur $\times$ valeur), la LayerNorm, le stockage des activations.
   \item \textbf{Chaîne} : référence entière sans division $\to$ C++ HLS généré $\to$ cosimulation RTL bit à bit $\to$ routage $\to$ puissance mesurée.
 \end{itemize}
 \begin{center}\small

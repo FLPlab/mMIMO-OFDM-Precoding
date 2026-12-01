@@ -238,10 +238,47 @@ RZF: rate lost vs ours & & $-10$ (St-Cath.); $-5$ (Ericsson) & $-16$\\
 
 %=====================================================================
 \section{FPGA (Alveo U280, Vitis HLS)}
-Target: one instance computes 1\,092 precoders per 0.5\,ms slot (one third of a 100\,MHz band).
+\textbf{Need}
 \begin{itemize}
-  \item \textbf{ART adapted to FPGA}: constant weights $\Rightarrow$ products in LUT, cost $\propto b_wb_a$. Fitted on 68 HLS syntheses of a $16\times16$ layer ($b_w$ 1 to 8, $b_a$ 2 to 8): $\text{LUT/MAC}\approx0.80\,b_wb_a-1.76\,b_a+11.6$.
-  \item Result: 2-3 bit weights, no DSP for the weights, 24.56\,bps/Hz (energy objective: 24.07).
+  \item 5G carrier of 100\,MHz at 30\,kHz: 273 blocks $\times$ 12 = 3\,276 subcarriers; 0.5\,ms slot.
+  \item One precoder per subcarrier and per slot: 3\,276 precoders every 0.5\,ms.
+  \item With step $s=3$ (1 SC out of 3, then interpolation): \ours{1\,092 precoders per slot}, i.e.\ 2.2\,M per second.
+\end{itemize}
+
+\textbf{ART adapted to FPGA}
+\begin{itemize}
+  \item ART minimises $-R/R_{\mathrm{ref}}+\lambda\cdot\mathrm{Cost}(\mathbf{b})$; the cost was the ASIC energy model, $\propto(\max(b_w,b_a)/16)^{1.9}$.
+  \item On FPGA, a constant weight $w$ turns $x\cdot w$ into a sum of shifted copies of $x$ (one per bit of $w$): LUT cost $\propto b_w\,b_a$, no DSP.
+  \item Calibration: unrolled $16\times16$ dense layer (256 products), random constant weights, Vitis HLS 2022.2, xcu280; LUT measured for 30 pairs $(b_w,b_a)$, plus 38 control syntheses (variable weights, forced LUT or DSP).
+\end{itemize}
+\begin{center}\small
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+$b_w$ (weight bits) & 1 & 2 & 3 & 4 & 6 & 8\\
+\midrule
+LUT per product ($b_a$ 2 to 8) & 4.5--6.5 & 7.2--11.6 & 12.0--16.4 & 16.9--21.4 & 22--25 & 23--26\\
+DSP per product & 0 & 0 & 0 & 0 & 0.17--0.23 & 0.39--0.43\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item Fit ($b_w=2$ to 4, $R^2=0.83$): $\ \text{LUT/product}\approx0.80\,b_wb_a-1.76\,b_a+11.6$; $\ b_w=1$: $0.36\,b_a+3.9$.
+  \item Cost in ART: $\sum_{\text{layers}}N_{\text{products}}\times\text{LUT/product}(b_w,b_a)$, differentiable; constraint $b_w\le4$ (no-DSP region).
+\end{itemize}
+\begin{center}\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+ART objective (2 layers, St-Catherine) & bps/Hz & weights & activations\\
+\midrule
+ASIC energy (before) & 24.07 & 2--8 bits & 3--8 bits\\
+\ours{FPGA, $\lambda=0.3$ (kept)} & \ours{24.56} & \ours{2--3 bits} & 4--8 bits\\
+FPGA, $\lambda=1$ & 23.21 & 1--2 bits & 3--8 bits\\
+FPGA, $\lambda=5$ & 21.74 & 1 bit & 3--6 bits\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item Not counted in this cost: $\Gm$, $\Wm$, the triangular product (value $\times$ value), LayerNorm, activation storage.
   \item \textbf{Chain}: integer reference without division $\to$ generated HLS C++ $\to$ bit-exact RTL co-simulation $\to$ routing $\to$ measured power.
 \end{itemize}
 \begin{center}\small
