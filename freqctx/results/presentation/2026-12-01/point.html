@@ -216,6 +216,12 @@ W = Hᴴ C                                   <i>une fois : 4MK² MAC</i></div>
 <tr><td>WMMSE, une inversion M×M par utilisateur et par itération</td><td class="num">2,88 M / it.</td><td>SiPS, BitAdapt (redondant)</td></tr>
 </tbody></table></div>
 <p class="sub">Le 25 novembre, nous avions présenté une forme intermédiaire. Elle est remplacée par R-WMMSE.</p>
+<h4>Quelle référence WMMSE ?</h4>
+<ul>
+  <li><strong>Débit</strong> : WMMSE convergé (300 it. pour K = 4, à 0,1 bps/Hz du plateau) est la borne haute ; on montre aussi 5 à 30 it., la plage pratique.</li>
+  <li><strong>Énergie</strong> : toujours à débit égal, avec le nombre d'itérations dont WMMSE a besoin pour atteindre notre débit (24 à 220 à St-Catherine), jamais à 300 fixe.</li>
+  <li><strong>Massif</strong> : 300 it. n'est pas convergé (K = 8, puissances inégales) ; à 30 dB, WMMSE reste sous notre débit même après 2 000 it.</li>
+</ul>
 </section>
 
 <!-- ============================================================ -->
@@ -259,12 +265,24 @@ sortie         C<sub>jk</sub> = w<sub>r</sub>ᵀ e<sub>jk</sub></div>
 </ul>
 
 <h3>Deuxième passe</h3>
-<div class="eq">E = G̃ C₁                          <i>canal effectif : ce que reçoit chaque utilisateur, interférence comprise</i>
-C₂ = C₁ + Δ<sub>φ</sub>(G̃, E, C₁)           <i>Δ<sub>φ</sub> : même bloc, 4 couches, sortie initialisée à zéro</i></div>
+<div class="cols">
+  <div><h4>Le problème</h4><p>La base sort C₁ avec une erreur relative d'environ 0,5 %, la même sur tous les canaux. L'interférence résiduelle varie comme le carré de cette erreur : elle plafonne vers −45 dB, alors que WMMSE descend à −61 dB à 30 dB. Ce plancher ne coûte du débit que lorsque le SINR visé le dépasse (fort SNR, canal bien conditionné).</p></div>
+  <div><h4>L'idée</h4><p>On calcule exactement ce que la solution produit : le canal effectif E = G̃C₁, dont les termes hors diagonale <em>sont</em> l'interférence résiduelle h<sub>k</sub>w<sub>j</sub>. Un second réseau lit cette erreur (E, avec G̃, le SNR et les puissances) et corrige C₁. C'est le raffinement itératif de l'algèbre linéaire numérique : comme l'erreur est mesurée exactement, une correction juste à 10 % divise l'erreur par 10.</p></div>
+</div>
+<div class="chain" role="img" aria-label="G vers base figée, C1, produit exact E, correction, somme, C2">
+  <div class="blk"><b>G̃</b>Gram normalisé</div><div class="arrow">→</div>
+  <div class="blk learn"><b>Base, figée</b>8 couches → C₁</div><div class="arrow">→</div>
+  <div class="blk"><b>E = G̃C₁</b>produit exact : l'interférence de C₁</div><div class="arrow">→</div>
+  <div class="blk learn"><b>Correction Δ<sub>φ</sub></b>4 couches, lit (G̃, E, SNR, p)</div><div class="arrow">→</div>
+  <div class="blk"><b>C₂ = C₁ + ΔC</b>puis W = νH̃ᴴC₂</div>
+</div>
 <ul>
-  <li>La base reste figée ; seule Δ<sub>φ</sub> est entraînée. L'erreur est calculée exactement par un produit, donc une correction juste à 10 % divise l'erreur par 10.</li>
-  <li>Activée au-delà de 20 dB (perte ≤ 0,02 en dessous). Répétée, elle continue de gagner et reste stable.</li>
+  <li><strong>Entraînement</strong> : mêmes blocs que la base, couche de sortie initialisée à zéro (au départ, C₂ = C₁), base figée, même perte.</li>
+  <li><strong>Effet</strong> : interférence de −46 à −55 dB. À 30 dB : St-Catherine 33,7 (WMMSE 300 : 33,6), Décarie 35,3 (35,0), Ericsson 35,9, puis 36,1 en appliquant le même bloc 4 fois (36,2).</li>
+  <li><strong>Quand</strong> : seulement au-delà de 20 dB (perte ≤ 0,02 en dessous), pour +363 k MAC par passe.</li>
+  <li><strong>Ce qui ne marche pas</strong> : apprendre la correction en même temps que la base (3 essais). La correction ne marche que sur une solution déjà bonne et figée.</li>
 </ul>
+<figure><img src="fig3_plancher.png" alt="Fuite d'interférence avec et sans deuxième passe" loading="lazy"><figcaption><b>Fig. 3</b>Fuite d'interférence médiane : plancher vers −45 dB pour la base, vers −55 dB avec la deuxième passe ; WMMSE continue de baisser.</figcaption></figure>
 <h3>Entraînement</h3>
 <div class="eq">L = −E[ R(W<sub>θ</sub>) / R(W<sub>RZF</sub>) ],    SNR ~ U(0, 30) dB,    perte sur le vrai canal</div>
 <p class="sub">Diviser par le débit de RZF équilibre les SNR et les canaux. Encodeur et précodeur sont entraînés de bout en bout ; la deuxième passe ensuite, base figée.</p>
@@ -281,10 +299,10 @@ C₂ = C₁ + Δ<sub>φ</sub>(G̃, E, C₁)           <i>Δ<sub>φ</sub> : même
 2. vers les retards      g<sub>k</sub> = D<sup>†</sup> y<sub>k</sub>,  T = 2N = 306 prises (grille 2× suréchantillonnée)
 3. filtre par prise      ĝ<sub>k</sub>[t] = c<sub>−1</sub>[t] g<sub>k</sub>[t−1] + c<sub>0</sub>[t] g<sub>k</sub>[t] + c<sub>+1</sub>[t] g<sub>k</sub>[t+1]    <i>commun aux M antennes</i>
 4. retour en fréquence   Ĥ<sub>k</sub>(f) = DFT(ĝ<sub>k</sub>)[f]  sur les 612 SC
-coefficients c[t]        2 couches d'attention entre prises ; entrée : puissance de chaque prise, SNR</div>
+coefficients c[t]        2 couches d'attention entre prises ; entrée par prise : Re g, Im g (M antennes), log puissance, position</div>
 <ul>
   <li>Un même trajet a le même retard sur toutes les antennes : d'où un filtre commun aux antennes.</li>
-  <li>Une fois c choisi, c'est un filtre de Wiener à bande, adapté aux données. Référence en forme fermée : <span class="m">c₀[t] = max(P[t] − κσ̂², 0) / P[t]</span>.</li>
+  <li>Une fois c choisi, c'est un filtre linéaire adapté aux données, proche d'un Wiener mais réglé pour la direction du canal. Référence en forme fermée : <span class="m">c₀[t] = max(P[t] − κσ̂², 0) / P[t]</span>.</li>
   <li>Marge restante, mesurée contre une estimation « génie » (covariance exacte du tirage) : 0,03 à 0,4 bps/Hz à 20 dB. Elle ne devient notable qu'à pilote faible et fort SNR.</li>
 </ul>
 </section>
@@ -372,7 +390,6 @@ coefficients c[t]        2 couches d'attention entre prises ; entrée : puissanc
 </tbody></table></div>
 <p class="sub">Bootstrap apparié (IC 95 %) : significativement au-dessus seulement à Décarie, « au niveau de » ailleurs. Ericsson à 40 dB : −0,6.</p>
 <figure><img src="fig2_zeroshot_fortSNR.png" alt="Zero-shot selon le SNR" loading="lazy"><figcaption><b>Fig. 2</b>Zero-shot en CSI parfait sur les trois sites.</figcaption></figure>
-<figure><img src="fig3_plancher.png" alt="Fuite d'interférence" loading="lazy"><figcaption><b>Fig. 3</b>Fuite médiane : plancher vers −45 dB, −55 dB avec la deuxième passe.</figcaption></figure>
 <figure><img src="fig7_wmmse_iterations.png" alt="WMMSE selon les itérations" loading="lazy"><figcaption><b>Fig. 7</b>Débit de WMMSE selon le nombre d'itérations : il en faut ~100 ou plus pour nous égaler au fort SNR.</figcaption></figure>
 
 <h3>Chaîne complète depuis les pilotes, 30 dB</h3>
@@ -427,7 +444,7 @@ EE = débit / énergie par précodeur      [(bps/Hz)/µJ]</div>
 <p class="verdict">Sommes-nous moins efficaces que WMMSE ?</p>
 <ul>
   <li><strong>En EE brute, oui face à RZF et à WMMSE 2-5 itérations</strong> : ils font très peu de calcul. Mais leur débit est bien plus bas (−7 et −2,5 bps/Hz à St-Catherine).</li>
-  <li><strong>À débit égal, non.</strong> À St-Catherine, R-WMMSE a besoin de ~24 itérations pour égaler notre 2 couches (EE ×2,0), ~220 pour notre 8 couches (EE ×3,3). Avec les bits mesurés (13), c'est ×1 et ×1,4-2.</li>
+  <li><strong>À débit égal, non.</strong> À St-Catherine, R-WMMSE a besoin de ~24 itérations pour égaler notre 2 couches (EE ×2,0), ~220 pour notre 8 couches (EE ×3,3). Avec les bits mesurés (13), c'est ×1,5 et ×2,4.</li>
   <li><strong>À Ericsson, égalité en 8 couches</strong> (~85 itérations, EE 184 contre 203). Nos petits modèles y sont dominés : R-WMMSE atteint 34-36 bps/Hz en 1 à 8 itérations.</li>
 </ul>
 

@@ -117,7 +117,7 @@
   \item Closed-form reference (Wiener on the estimated power-delay profile):
         $c_0[t] = \max(P[t]-\kappa\hat\sigma^2, 0)/P[t]$, $c_{\pm1} = 0$, $\hat\sigma^2$ from the median tap power, $\kappa = 4$.
   \item Learned encoder: the coefficients $c[t]$ are produced by 2 blocks over delay tokens (softmax attention between taps,
-        width 32, for $M=8$; Conv1D over 7 taps + global mean for $M=64$), input = tap powers and SNR.
+        width 32, for $M=8$; Conv1D over 7 taps + global mean for $M=64$), input per tap = real and imaginary parts over the antennas, log power, position embedding.
         Linear in the pilots once $c$ is chosen (a data-adaptive banded Wiener filter).
   \item It estimates the channel \emph{direction} 5--7.5\,dB better than LMMSE (amplitude left free); all the gain from pilots comes from it
         (same precoder: LS per subcarrier 22.4, LMMSE 24.3, encoder 25.9 bps/Hz, UMi, pilot 10\,dB, 20\,dB).
