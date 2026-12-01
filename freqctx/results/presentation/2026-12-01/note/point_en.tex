@@ -78,31 +78,30 @@ Another option in the literature: impose Bj\"ornson's form and learn only $(\Lam
 
 %=====================================================================
 \section{The pair network}
-Close to a transformer, but not a standard one: softmax attention is replaced by a product over users.
+Close to a transformer: same bricks (tokens, LayerNorm, FFN, residual), but softmax attention is replaced by a product over users.
 \begin{center}\small
 \begin{tabular}{@{}lll@{}}
 \toprule
-& Standard transformer & \ours{Our network}\\
+Block & Operation & Size\\
 \midrule
-Tokens & one per element & one per user pair $(j,k)$: $K^2=16$\\
-Mixing & attention $\mathrm{softmax}(QK^T)V$ & triangular product (below)\\
-Rest & LayerNorm, FFN, residual & same\\
-Meaning & --- & matrix product $\approx$ one inversion step\\
+Input & per pair $(j,k)$: $G_{jk}$, $|G_{jk}|$, $\delta_{jk}$, SNR, $p_j$, $p_k$ $\to$ linear & 16 tokens $\times$ 16 complex\\
+8 layers & LayerNorm $\to$ triangular product $\to$ FFN (32) $\to$ residual & same\\
+Output & linear per token $\to$ $C_{jk}$ & $\Cm$: $4\times4$\\
 \bottomrule
 \end{tabular}
 \end{center}
-One layer, $\mathbf{x}_{jk}$ = normalised state of token $(j,k)$:
+One layer ($\mathbf{x}_{jk}$: normalised state of token $(j,k)$; $a$, $b$: linear layers):
 \begin{equation*}
   \mathbf{m}_{jk}=\frac1K\sum_{l=1}^K a(\mathbf{x}_{jl})\odot b(\mathbf{x}_{lk}),
   \qquad
-  \mathbf{e}_{jk}\leftarrow\mathbf{e}_{jk}+\mathrm{FFN}([\mathbf{x}_{jk},\mathbf{m}_{jk}]),
-  \qquad C_{jk}=\mathbf{w}^T\mathbf{e}_{jk}\ \text{(output)}.
+  \mathbf{e}_{jk}\leftarrow\mathbf{e}_{jk}+\mathrm{FFN}([\mathbf{x}_{jk},\mathbf{m}_{jk}]).
 \end{equation*}
 \begin{itemize}
-  \item $\sum_l(\cdot)_{jl}(\cdot)_{lk}$ is a matrix product: the network has the steps of an iterative inversion (Neumann, Newton--Schulz).
-  \item Same weights for the 16 pairs and all subcarriers: 44.6\,k parameters, but MAC $\approx16\times$ parameters.
-  \item Same mixing as Edge Transformers \cite{bergen2021} and AlphaFold's triangular update \cite{jumper2021}.
-  \item St-Catherine: lab transformer 348\,k param.\ $\to$ 23.0\,bps/Hz; 1.8\,M $\to$ 24.5; \ours{ours 44\,k $\to$ 27.0} (WMMSE 300: 26.9).
+  \item $\sum_l(\cdot)_{jl}(\cdot)_{lk}$ is a matrix product: a layer can perform one step of an iterative inversion.
+  \item Same formula as AlphaFold's ``triangular multiplicative update'' \cite{jumper2021}; pair tokens as in Edge Transformers \cite{bergen2021}.
+  \item Same weights for the 16 pairs and all subcarriers: 44.6\,k parameters, MAC $\approx16\times$ parameters.
+  \item St-Catherine, same protocol: lab transformer 348\,k param.\ $\to$ 23.0\,bps/Hz, 1.8\,M $\to$ 24.5; \ours{ours 44\,k $\to$ 27.0}.
+  \item Fewer parameters is not what helps, the structure is; shrinking the width further loses zero-shot accuracy.
 \end{itemize}
 
 %=====================================================================
@@ -185,14 +184,14 @@ R-WMMSE & $O(K^2M+nK^3)$ & 9.0\,k + 1.1\,k per it. & 36\,k + 7.1\,k per it.\\
 \multicolumn{4}{@{}l}{\emph{At equal rate (what matters)}}\\
 R-WMMSE iterations to reach our rate & & 220 (St-Cath.); 85 (Ericsson) & $\approx2000$ at 20\,dB; never at 30\,dB\\
 MAC: R-WMMSE / ours & & 254\,k / 738\,k (St-Cath.) & \ours{$\approx14$\,M / 3.03\,M}\\
-Bits: classical / ours & & 12--15 / 3--9 & 12 / 8 (assumed)\\
+Bits: classical / ours & & 12--15 / 3--9 & 12 / 8 (assumed, no ART)\\
 Energy: R-WMMSE (16 bits) / ours & & 0.52 / \ours{0.15}\,\textmu J (St-Cath.) & $\approx24$ / \ours{1.29}\,\textmu J\\
 \ours{EE gain} (rate/energy) & & \ours{$\times3.3$} St-Cath.\ ($\times2.4$ measured bits); $\times1.1$ Ericsson & \ours{$\approx\times18$} ($\times2.8$ vs 300 it.)\\
 \midrule
 RZF: rate lost vs ours & & $-10$ (St-Cath.); $-5$ (Ericsson) & $-16$\\
 \bottomrule
 \end{tabular}}
-\caption{$n$: iterations; $L$, $d$, $h$: layers, state width (16), FFN width (32). Lab ASIC energy model \cite{moons2017}, perfect CSI; ours: bit widths learned by ART ($b+1$). Massive: model not quantised by ART; R-WMMSE energy extrapolated beyond 300 it.}
+\caption{$n$: iterations; $L$, $d$, $h$: layers, state, FFN. Energy: lab ASIC model \cite{moons2017}.}
 \end{table}
 \begin{itemize}
   \item MIMO ($K=4$): 3$\times$ more MAC than R-WMMSE at equal rate, but on 3 to 9 bits instead of 12 to 15.

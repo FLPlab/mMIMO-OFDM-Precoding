@@ -80,31 +80,30 @@ Autre choix de la littérature : imposer la forme de Björnson et n'apprendre qu
 
 %=====================================================================
 \section{Le réseau par paires}
-Proche d'un transformer, mais pas un transformer standard : l'attention softmax est remplacée par un produit sur les utilisateurs.
+Proche d'un transformer : mêmes briques (jetons, LayerNorm, FFN, résiduel), mais l'attention softmax est remplacée par un produit sur les utilisateurs.
 \begin{center}\small
 \begin{tabular}{@{}lll@{}}
 \toprule
-& Transformer standard & \nous{Notre réseau}\\
+Bloc & Opération & Taille\\
 \midrule
-Jetons & un par élément & un par paire d'utilisateurs $(j,k)$ : $K^2=16$\\
-Mélange & attention $\mathrm{softmax}(QK^T)V$ & produit triangulaire (ci-dessous)\\
-Reste & LayerNorm, FFN, résiduel & identique\\
-Sens & --- & produit de matrices $\approx$ une étape d'inversion\\
+Entrée & par paire $(j,k)$ : $G_{jk}$, $|G_{jk}|$, $\delta_{jk}$, SNR, $p_j$, $p_k$ $\to$ linéaire & 16 jetons $\times$ 16 complexes\\
+8 couches & LayerNorm $\to$ produit triangulaire $\to$ FFN (32) $\to$ résiduel & idem\\
+Sortie & linéaire par jeton $\to$ $C_{jk}$ & $\Cm$ : $4\times4$\\
 \bottomrule
 \end{tabular}
 \end{center}
-Une couche, $\mathbf{x}_{jk}$ = état normalisé du jeton $(j,k)$ :
+Une couche ($\mathbf{x}_{jk}$ : état normalisé du jeton $(j,k)$ ; $a$, $b$ : couches linéaires) :
 \begin{equation*}
   \mathbf{m}_{jk}=\frac1K\sum_{l=1}^K a(\mathbf{x}_{jl})\odot b(\mathbf{x}_{lk}),
   \qquad
-  \mathbf{e}_{jk}\leftarrow\mathbf{e}_{jk}+\mathrm{FFN}([\mathbf{x}_{jk},\mathbf{m}_{jk}]),
-  \qquad C_{jk}=\mathbf{w}^T\mathbf{e}_{jk}\ \text{(sortie)}.
+  \mathbf{e}_{jk}\leftarrow\mathbf{e}_{jk}+\mathrm{FFN}([\mathbf{x}_{jk},\mathbf{m}_{jk}]).
 \end{equation*}
 \begin{itemize}
-  \item $\sum_l(\cdot)_{jl}(\cdot)_{lk}$ est un produit matriciel : le réseau dispose des étapes d'une inversion itérative (Neumann, Newton--Schulz).
-  \item Mêmes poids pour les 16 paires et toutes les sous-porteuses : 44,6\,k paramètres, mais MAC $\approx16\times$ paramètres.
-  \item Même mélange que les Edge Transformers \cite{bergen2021} et la mise à jour triangulaire d'AlphaFold \cite{jumper2021}.
-  \item À St-Catherine : transformer du labo 348\,k param.\ $\to$ 23,0\,bps/Hz ; 1,8\,M $\to$ 24,5 ; \nous{le nôtre 44\,k $\to$ 27,0} (WMMSE 300 : 26,9).
+  \item $\sum_l(\cdot)_{jl}(\cdot)_{lk}$ est un produit de matrices : la couche peut faire une étape d'inversion itérative.
+  \item Même formule que la « mise à jour triangulaire » d'AlphaFold \cite{jumper2021} ; jetons par paire comme les Edge Transformers \cite{bergen2021}.
+  \item Mêmes poids pour les 16 paires et toutes les sous-porteuses : 44,6\,k paramètres, MAC $\approx16\times$ paramètres.
+  \item St-Catherine, même protocole : transformer du labo 348\,k param.\ $\to$ 23,0\,bps/Hz, 1,8\,M $\to$ 24,5 ; \nous{le nôtre 44\,k $\to$ 27,0}.
+  \item Ce n'est pas « moins de paramètres » qui aide, c'est la structure ; réduire encore la largeur fait perdre du zero-shot.
 \end{itemize}
 
 %=====================================================================
@@ -187,14 +186,14 @@ R-WMMSE & $O(K^2M+nK^3)$ & 9,0\,k + 1,1\,k par it. & 36\,k + 7,1\,k par it.\\
 \multicolumn{4}{@{}l}{\emph{À débit égal (ce qui compte)}}\\
 It.\ de R-WMMSE pour notre débit & & 220 (St-Cath.) ; 85 (Ericsson) & $\approx2000$ à 20\,dB ; jamais à 30\,dB\\
 MAC : R-WMMSE / nous & & 254\,k / 738\,k (St-Cath.) & \nous{$\approx14$\,M / 3,03\,M}\\
-Bits : classiques / nous & & 12--15 / 3--9 & 12 / 8 (supposé)\\
+Bits : classiques / nous & & 12--15 / 3--9 & 12 / 8 (supposé, sans ART)\\
 Énergie : R-WMMSE (16 bits) / nous & & 0,52 / \nous{0,15}\,\textmu J (St-Cath.) & $\approx24$ / \nous{1,29}\,\textmu J\\
 \nous{Gain d'EE} (débit/énergie) & & \nous{$\times3{,}3$} St-Cath.\ ($\times2{,}4$ bits mesurés) ; $\times1{,}1$ Ericsson & \nous{$\approx\times18$} ($\times2{,}8$ contre 300 it.)\\
 \midrule
 RZF : débit perdu face à nous & & $-10$ (St-Cath.) ; $-5$ (Ericsson) & $-16$\\
 \bottomrule
 \end{tabular}}
-\caption{$n$ : itérations ; $L$, $d$, $h$ : couches, largeur d'état (16), largeur FFN (32). Modèle d'énergie ASIC du labo \cite{moons2017}, CSI parfait ; nous : bits appris par ART ($b+1$). Massif : modèle non quantifié par ART, énergie de R-WMMSE extrapolée au-delà de 300 it.}
+\caption{$n$ : itérations ; $L$, $d$, $h$ : couches, état, FFN. Énergie : modèle ASIC du labo \cite{moons2017}.}
 \end{table}
 \begin{itemize}
   \item MIMO ($K=4$) : 3$\times$ plus de MAC que R-WMMSE à débit égal, mais sur 3 à 9 bits au lieu de 12 à 15.
