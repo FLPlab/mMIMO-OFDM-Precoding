@@ -259,7 +259,23 @@ Repliée, 8 couches & idem & 26,6 & 8\,991 & $\approx1\,200$ & 703\,k (54\,\%, e
 \end{tabular}}
 \par\smallskip\footnotesize Besoin : 100\,MHz à 30\,kHz = 3\,276 SC ; créneau de 0,5\,ms ; au pas 3, 1\,092 précodeurs par créneau. Replié : 8 cycles par jeton au lieu de 1 (8$\times$ moins de matériel). % : part des LUT de l'U280 (1,30\,M). SC par créneau pour une instance, à 292\,MHz (routé) ou à la fréquence estimée.
 
-\vspace{6pt}
+\end{center}
+\textbf{Démarche} (2 couches, 64 SC ; LUT estimées en synthèse sauf mention « routé »)
+\begin{center}\small
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Étape & Changement & Cycles & DSP & LUT\\
+\midrule
+Départ & C++ direct & 7,05\,M & 1\,802 & 83\,k\\
+Couche par couche & un circuit réutilisé & 1,06\,M & 364 & 90\,k\\
+Déroulée & une chaîne de 13 étages, flux continu & 1\,341 & 2\,147 & 299\,k\\
++ ART-FPGA & poids 2-3 bits, $1/\sqrt{x}$ à largeur exacte & $\approx1\,300$ & 1\,788 & 279\,k\\
+\nous{Repliée par 8} & dimensionnée au besoin (déroulée : $7\times$ trop rapide) & 8\,441 & 410 & 75\,k routé\\
++ quantification à la production & activations sur 3-9 bits au lieu de 18-19 & 8\,441 & 422 & \nous{64\,k routé}\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{center}\small
 \begin{tabular}{@{}lcccc@{}}
 \toprule
 St-Catherine, même outil, routé & débit & MHz & \textmu J / précodeur & EE\\
