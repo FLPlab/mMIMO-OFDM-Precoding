@@ -24,7 +24,7 @@
 
 \section*{In short}
 \begin{itemize}
-  \item The network only predicts a $K\times K$ matrix per subcarrier; $\Wm=\Hm^H\Cm$. No inversion, no division.
+  \item The network predicts a $K\times K$ matrix per subcarrier; $\Wm=\Hm^H\Cm$, without inversion or division.
   \item Zero-shot (trained on 3GPP only): on par with converged WMMSE on the 3 lab sites, up to 30\,dB.
   \item From pilots: ahead of the best classical chain in 17 of 18 cases (bootstrap, 95\%).
   \item Energy at equal rate: better than R-WMMSE when WMMSE needs many iterations (hard channel, massive); RZF stays cheaper.
@@ -153,7 +153,7 @@ One layer ($\mathbf{x}_{jk}$: normalised state of token $(j,k)$; $a$, $b$: linea
 \textbf{Why it helps}
 \begin{itemize}
   \item The base leaves $\approx0.5\%$ error on $\Cm$: residual interference floors near $-45$\,dB.
-  \item The floor only costs rate when the target SINR exceeds it: high SNR, well-conditioned channel.
+  \item The floor costs rate when the target SINR exceeds it: high SNR, well-conditioned channel.
   \item $\Em=\Gm\Cm$ measures this interference \emph{exactly}; correcting a measured error is easier than recomputing.
   \item Iterative refinement, as in numerical linear algebra: a correction accurate to 10\% divides the error by 10, in principle.
 \end{itemize}
@@ -294,7 +294,7 @@ Unrolled, pipelined & a chain of 12 stages & 24.56 & 1\,127 & $\approx8\,500$ & 
 Folded, 8 layers & same & 26.6 & 8\,991 & $\approx1\,200$ & 703\,k (54\%) / 962 (11\%), est. & 1 & synthesis\\
 \bottomrule
 \end{tabular}}
-\par\smallskip\footnotesize Need: 100\,MHz at 30\,kHz = 3\,276 SC; 0.5\,ms slot; with step 3, 1\,092 precoders per slot. Folded: 8 cycles per token instead of 1 (8$\times$ less hardware). \\%: share of the U280 (1.30\,M LUT, 9\,024 DSP). SC per slot for one instance, at 292\,MHz (routed) or at the estimated clock.
+\par\smallskip\footnotesize \%: share of the U280 (1.30\,M LUT, 9\,024 DSP). SC per slot for one instance, at 292\,MHz (routed) or at the estimated clock.
 
 \end{center}
 \textbf{Steps} (2 layers; cycles per batch of 64 SC; LUT from synthesis estimates unless ``routed'')
@@ -343,21 +343,19 @@ Unrolled & a chain of 12 stages, continuous flow & 1\,341 & 2\,147 & 299\,k\\
   \item The co-simulation is replayed on the routed circuit at 292\,MHz with real St-Catherine channels; the toggle count of every signal is recorded (SAIF file).
   \item Vivado derives the dynamic power (toggles $\times$ capacitance $\times V^2$): 4.25\,W; 59\% of signals come from simulation, the rest at the default rate.
   \item Energy per precoder $=$ dynamic power $\times$ batch time $/64 = 4.25\,\text{W}\times28.9\,\text{\textmu s}/64=1.92$\,\textmu J.
-  \item Static power ($\approx3.2$\,W, identical for all designs) excluded. Same procedure for RZF and WMMSE. Vivado estimate, not a board measurement.
+  \item Static power ($\approx3.2$\,W, identical for all designs) excluded. Same procedure for RZF and WMMSE. Vivado estimate; the board test is still to do.
 \end{itemize}
 
 \textbf{Notions}
 \begin{center}\small
 \begin{tabular}{@{}lp{0.72\linewidth}@{}}
 \toprule
-Batch of 64 SC & unit processed in one go; 17 batches per slot cover the need\\
-Streaming & subcarriers enter one after another; all stages of the chain work at the same time\\
-Unrolled & one multiplier per product: $35\to32$ layer = 1\,120 multipliers, one token per cycle\\
-Folded by $S$ & $1/S$ of the multipliers, each reused $S$ times (different weight each cycle): 140 multipliers, 8 cycles per token, same result\\
-Weights & constants on 2-3 bits: wired into the adders (unrolled) or in an $S$-entry ROM in LUT (folded)\\
-Activations & move from one stage to the next through FIFOs; a folded stage holds the token $S$ cycles in registers ($\approx1$ LUT per bit)\\
-Producer-side quantisation & the producing stage already rounds to the next stage's bits: token from 665 to $\approx200$ bits, same result\\
-BRAM & 11: deepest FIFOs and tables (GELU, $1/\sqrt{x}$)\\
+Streaming & subcarriers enter one after another; all stages work at the same time, each on a different SC\\
+Unrolled / folded & unrolled: one multiplier per product ($35\to32$ layer: 1\,120), one token per cycle; folded by 8: 140 multipliers reused 8 times, 8 cycles per token, same result\\
+Weights & constants on 2-3 bits, wired into the adders (unrolled) or in an 8-entry ROM in LUT (folded)\\
+FIFO & queue between two stages: upstream writes, downstream reads as soon as a token is ready; each stage runs at its own pace. Depth 1-2 tokens, the longest ones in BRAM\\
+Producer-side quantisation & the upstream stage rounds to the downstream stage's bits: token from 665 to $\approx200$ bits, same result\\
+In code (Vitis HLS) & \texttt{DATAFLOW}: functions run in parallel; \texttt{hls::stream}: the FIFOs; \texttt{PIPELINE II=1}: one iteration per cycle; \texttt{UNROLL}: number of multipliers\\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -370,7 +368,7 @@ Model & 348\,k param., reads $\Hm$ & 8\,k param., reads $\Gm$\\
 Architecture & one circuit reused by the 4 layers & a chain, one stage per operation\\
 Scheduling & one precoder at a time & subcarriers streamed\\
 Weights & BRAM, up to 8 bits, products on DSP & fixed, 2-3 bits, products in LUT\\
-Activations & two alternating buffers & FIFOs between stages, producer-side quantised\\
+Activations & two alternating buffers: one layer writes all, the next reads back & FIFOs between stages: a token moves on as soon as it is ready\\
 Clock & 100\,MHz & 292\,MHz\\
 Result & 52.9\,\textmu s per precoder & \ours{0.45\,\textmu s per SC}\\
 Resources & 200\,k LUT (15\%), 2\,358 DSP (26\%) & \ours{64\,k LUT (4.9\%), 422 DSP (4.7\%)}\\
@@ -390,7 +388,7 @@ WMMSE 35 it.\ (our rate) & 24.6 & 263 & 4.37 & 5.6\\
 \end{center}
 \begin{itemize}
   \item At equal rate: EE $\times2.3$ over WMMSE, as with the ASIC model. RZF leads in EE, with 7.6\,bps/Hz less.
-  \item Classical in 13-bit block floating point, no division; power from simulation activity (40--59\% of nets).
+  \item Classical in 13-bit block floating point, no division; power from simulation activity (40 to 59\% of signals depending on the circuit).
 \end{itemize}
 
 %=====================================================================

@@ -26,7 +26,7 @@
 
 \section*{En bref}
 \begin{itemize}
-  \item Le réseau ne prédit qu'une matrice $K\times K$ par sous-porteuse ; $\Wm=\Hm^H\Cm$. Ni inversion, ni division.
+  \item Le réseau prédit une matrice $K\times K$ par sous-porteuse ; $\Wm=\Hm^H\Cm$, sans inversion ni division.
   \item Zero-shot (entraîné sur 3GPP seulement) : au niveau de WMMSE convergé sur les 3 sites du labo, jusqu'à 30\,dB.
   \item Depuis les pilotes : devant la meilleure chaîne classique dans 17 cas sur 18 (bootstrap, 95\,\%).
   \item Énergie à débit égal : meilleure que R-WMMSE quand WMMSE a besoin de beaucoup d'itérations (canal difficile, massif) ; RZF reste moins cher.
@@ -155,7 +155,7 @@ Une couche ($\mathbf{x}_{jk}$ : état normalisé du jeton $(j,k)$ ; $a$, $b$ : c
 \textbf{Pourquoi c'est utile}
 \begin{itemize}
   \item La base laisse $\approx0{,}5\,\%$ d'erreur sur $\Cm$ : interférence résiduelle plafonnée vers $-45$\,dB.
-  \item Ce plancher ne coûte que lorsque le SINR visé le dépasse : fort SNR, canal bien conditionné.
+  \item Ce plancher coûte du débit quand le SINR visé le dépasse : fort SNR, canal bien conditionné.
   \item $\Em=\Gm\Cm$ mesure \emph{exactement} cette interférence ; corriger une erreur mesurée est plus facile que tout recalculer.
   \item C'est le raffinement itératif de l'algèbre linéaire : une correction juste à 10\,\% divise l'erreur par 10, en principe.
 \end{itemize}
@@ -296,7 +296,7 @@ Déroulée, pipelinée & une chaîne de 12 étages & 24,56 & 1\,127 & $\approx8\
 Repliée, 8 couches & idem & 26,6 & 8\,991 & $\approx1\,200$ & 703\,k (54\,\%) / 962 (11\,\%), est. & 1 & synthèse\\
 \bottomrule
 \end{tabular}}
-\par\smallskip\footnotesize Besoin : 100\,MHz à 30\,kHz = 3\,276 SC ; créneau de 0,5\,ms ; au pas 3, 1\,092 précodeurs par créneau. Replié : 8 cycles par jeton au lieu de 1 (8$\times$ moins de matériel). \% : part de l'U280 (1,30\,M LUT, 9\,024 DSP). SC par créneau pour une instance, à 292\,MHz (routé) ou à la fréquence estimée.
+\par\smallskip\footnotesize \% : part de l'U280 (1,30\,M LUT, 9\,024 DSP). SC par créneau pour une instance, à 292\,MHz (routé) ou à la fréquence estimée.
 
 \end{center}
 \textbf{Démarche} (2 couches ; cycles pour un paquet de 64 SC ; LUT estimées en synthèse sauf mention « routé »)
@@ -345,21 +345,19 @@ Déroulée & une chaîne de 12 étages, flux continu & 1\,341 & 2\,147 & 299\,k\
   \item On rejoue la cosimulation sur le circuit routé, à 292\,MHz, avec de vrais canaux St-Catherine ; on enregistre combien de fois chaque signal bascule (fichier SAIF).
   \item Vivado en déduit la puissance dynamique (bascules $\times$ capacité $\times V^2$) : 4,25\,W ; 59\,\% des signaux viennent de la simulation, le reste au taux par défaut.
   \item Énergie par précodeur $=$ puissance dynamique $\times$ temps d'un paquet $/64 = 4{,}25\,\text{W}\times28{,}9\,\text{\textmu s}/64=1{,}92$\,\textmu J.
-  \item Puissance statique ($\approx3{,}2$\,W, la même pour tous) exclue. Même procédure pour RZF et WMMSE. Estimation Vivado, pas une mesure sur carte.
+  \item Puissance statique ($\approx3{,}2$\,W, la même pour tous) exclue. Même procédure pour RZF et WMMSE. Estimation Vivado ; l'essai sur carte reste à faire.
 \end{itemize}
 
 \textbf{Notions}
 \begin{center}\small
 \begin{tabular}{@{}lp{0.72\linewidth}@{}}
 \toprule
-Paquet de 64 SC & unité traitée d'un bloc ; 17 paquets par créneau couvrent le besoin\\
-Flux & les SC entrent l'une après l'autre ; tous les étages de la chaîne travaillent en même temps\\
-Déroulé & un multiplieur par produit : couche $35\to32$ = 1\,120 multiplieurs, un jeton par cycle\\
-Replié par $S$ & $1/S$ des multiplieurs, chacun réutilisé $S$ fois (poids différent à chaque cycle) : 140 multiplieurs, 8 cycles par jeton, même résultat\\
-Poids & constantes sur 2-3 bits : câblées dans les additions (déroulé) ou dans une ROM de $S$ valeurs en LUT (replié)\\
-Activations & passent d'un étage au suivant dans des FIFO ; un étage replié garde le jeton $S$ cycles en registres ($\approx1$ LUT par bit)\\
-Quantification à la production & l'étage qui produit arrondit déjà aux bits de l'étage suivant : jeton de 665 à $\approx200$ bits, résultat identique\\
-BRAM & 11 : files les plus profondes et tables (GELU, $1/\sqrt{x}$)\\
+Flux & les SC entrent l'une après l'autre ; tous les étages travaillent en même temps, chacun sur une SC différente\\
+Déroulé / replié & déroulé : un multiplieur par produit (couche $35\to32$ : 1\,120), un jeton par cycle ; replié par 8 : 140 multiplieurs réutilisés 8 fois, 8 cycles par jeton, même résultat\\
+Poids & constantes sur 2-3 bits, câblées dans les additions (déroulé) ou dans une ROM de 8 valeurs en LUT (replié)\\
+FIFO & file entre deux étages : l'amont écrit, l'aval lit dès qu'un jeton est prêt ; chaque étage avance à son rythme. Profondeur 1-2 jetons, les plus longues en BRAM\\
+Quantification à la production & l'étage amont arrondit aux bits de l'étage aval : jeton de 665 à $\approx200$ bits, résultat identique\\
+En code (Vitis HLS) & \texttt{DATAFLOW} : les fonctions tournent en parallèle ; \texttt{hls::stream} : les FIFO ; \texttt{PIPELINE II=1} : une itération par cycle ; \texttt{UNROLL} : nombre de multiplieurs\\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -372,7 +370,7 @@ Modèle & 348\,k param., lit $\Hm$ & 8\,k param., lit $\Gm$\\
 Architecture & un circuit réutilisé par les 4 couches & une chaîne, un étage par opération\\
 Ordonnancement & un précodeur à la fois & SC en flux\\
 Poids & BRAM, jusqu'à 8 bits, produits sur DSP & figés, 2-3 bits, produits en LUT\\
-Activations & deux tampons alternés & FIFO entre étages, quantifiées à la production\\
+Activations & deux tampons alternés : une couche écrit tout, la suivante relit & FIFO entre étages : un jeton avance dès qu'il est prêt\\
 Horloge & 100\,MHz & 292\,MHz\\
 Résultat & 52,9\,\textmu s par précodeur & \nous{0,45\,\textmu s par SC}\\
 Ressources & 200\,k LUT (15\,\%), 2\,358 DSP (26\,\%) & \nous{64\,k LUT (4,9\,\%), 422 DSP (4,7\,\%)}\\
@@ -392,7 +390,7 @@ WMMSE 35 it.\ (notre débit) & 24,6 & 263 & 4,37 & 5,6\\
 \end{center}
 \begin{itemize}
   \item À débit égal : $\times2{,}3$ en EE face à WMMSE, comme avec le modèle ASIC. RZF reste devant en EE, avec 7,6\,bps/Hz de moins.
-  \item Classiques en virgule flottante par bloc 13 bits, sans division ; puissance par activité de simulation (40--59\,\% des nœuds).
+  \item Classiques en virgule flottante par bloc 13 bits, sans division ; puissance par activité de simulation (40 à 59\,\% des signaux selon le circuit).
 \end{itemize}
 
 %=====================================================================
