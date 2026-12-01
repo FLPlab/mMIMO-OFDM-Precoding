@@ -303,8 +303,6 @@ Folded, 8 layers & same & 26.6 & 8\,991 & $\approx1\,200$ & 703\,k (54\%, est.) 
 \toprule
 Step & Change & Cycles & DSP & LUT\\
 \midrule
-Thesis, \emph{tiny} unrolled & one circuit per layer, weights in BRAM on DSP, 100\,MHz & 51.8\,\textmu s / precoder & 8\,932 & 728\,k\\
-Thesis, \emph{tiny} shared ($S=4$) & one circuit reused by the 4 layers & 52.9\,\textmu s / precoder & 2\,358 & 200\,k\\
 Start & plain C++ & 7.05\,M & 1\,802 & 83\,k\\
 Layer by layer & one reused circuit & 1.06\,M & 364 & 90\,k\\
 Unrolled & a chain of 13 stages, continuous flow & 1\,341 & 2\,147 & 299\,k\\
@@ -314,12 +312,36 @@ Unrolled & a chain of 13 stages, continuous flow & 1\,341 & 2\,147 & 299\,k\\
 \bottomrule
 \end{tabular}}
 \end{center}
-\textbf{Why fewer resources than in the thesis}
-\begin{itemize}
-  \item Model: 8\,k parameters (2 layers) vs 348\,k (\emph{tiny}); input $\Gm$ of size $4\times4$.
-  \item Weights fixed on 2-3 bits, products in LUT: wired into the adders (unrolled) or in small 8-value ROMs in LUT (folded). Thesis: weights in BRAM, products on DSP.
-  \item Subcarriers stream through the chain at $\approx300$\,MHz; thesis: one precoder at a time, 100\,MHz.
-\end{itemize}
+\textbf{Notions}
+\begin{center}\small
+\begin{tabular}{@{}lp{0.72\linewidth}@{}}
+\toprule
+Batch of 64 SC & unit processed in one go; 17 batches per slot cover the need\\
+Streaming & subcarriers enter one after another; all stages of the chain work at the same time\\
+Unrolled & one multiplier per product: one token per cycle and per stage\\
+Folded by $S$ & $1/S$ of the multipliers, each reused $S$ times: $S$ cycles per token\\
+Weights & constants on 2-3 bits: wired into the adders (unrolled) or in an $S$-entry ROM in LUT (folded)\\
+Activations & move from one stage to the next through FIFOs; a folded stage holds the token $S$ cycles in registers ($\approx1$ LUT per bit)\\
+Producer-side quantisation & the producing stage already rounds to the next stage's bits: token from 665 to $\approx200$ bits, same result\\
+BRAM & 11: deepest FIFOs and tables (GELU, $1/\sqrt{x}$)\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{center}\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+& Thesis (\emph{tiny}, shared) & \ours{Now (folded)}\\
+\midrule
+Model & 348\,k param., reads $\Hm$ & 8\,k param., reads $\Gm$\\
+Architecture & one circuit reused by the 4 layers & a chain, one stage per operation\\
+Scheduling & one precoder at a time & subcarriers streamed\\
+Weights & BRAM, up to 8 bits, products on DSP & fixed, 2-3 bits, products in LUT\\
+Activations & two alternating buffers & FIFOs between stages, producer-side quantised\\
+Clock & 100\,MHz & 292\,MHz\\
+Result & 52.9\,\textmu s per precoder, 2\,358 DSP, 200\,k LUT & \ours{0.45\,\textmu s per SC, 422 DSP, 64\,k LUT}\\
+\bottomrule
+\end{tabular}
+\end{center}
 \begin{center}\small
 \begin{tabular}{@{}lcccc@{}}
 \toprule
