@@ -299,7 +299,7 @@ Folded, 8 layers & same & 26.6 & 8\,991 & $\approx1\,200$ & 703\,k (54\%, est.) 
 \end{center}
 \textbf{Steps} (2 layers; cycles per batch of 64 SC; LUT from synthesis estimates unless ``routed'')
 \begin{center}\small
-\begin{tabular}{@{}llrrr@{}}
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}llrrr@{}}
 \toprule
 Step & Change & Cycles & DSP & LUT\\
 \midrule
@@ -311,7 +311,7 @@ Unrolled & a chain of 13 stages, continuous flow & 1\,341 & 2\,147 & 299\,k\\
 \ours{Folded by 8} & sized to the need (unrolled: $7\times$ too fast) & 8\,441 & 410 & 75\,k routed\\
 + producer-side quantisation & activations on 3-9 bits instead of 18-19 & 8\,441 & 422 & \ours{64\,k routed}\\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{center}
 \begin{center}\small
 \begin{tabular}{@{}lcccc@{}}

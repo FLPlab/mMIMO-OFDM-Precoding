@@ -301,7 +301,7 @@ Repliée, 8 couches & idem & 26,6 & 8\,991 & $\approx1\,200$ & 703\,k (54\,\%, e
 \end{center}
 \textbf{Démarche} (2 couches ; cycles pour un paquet de 64 SC ; LUT estimées en synthèse sauf mention « routé »)
 \begin{center}\small
-\begin{tabular}{@{}llrrr@{}}
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}llrrr@{}}
 \toprule
 Étape & Changement & Cycles & DSP & LUT\\
 \midrule
@@ -313,7 +313,7 @@ Déroulée & une chaîne de 13 étages, flux continu & 1\,341 & 2\,147 & 299\,k\
 \nous{Repliée par 8} & dimensionnée au besoin (déroulée : $7\times$ trop rapide) & 8\,441 & 410 & 75\,k routé\\
 + quantification à la production & activations sur 3-9 bits au lieu de 18-19 & 8\,441 & 422 & \nous{64\,k routé}\\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{center}
 \begin{center}\small
 \begin{tabular}{@{}lcccc@{}}
