@@ -1928,7 +1928,7 @@ xcu280, Vitis HLS 2022.2 + Vivado hors contexte, M = 64, K = 4, St-Catherine (20
 - **`--preq`** (fold S = 8, 2 couches) : les entrées des couches denses sont quantifiées une fois par la couche qui les produit (b + 1 bits) au lieu de circuler en 18-19 bits et d'être quantifiées à l'arrivée. Même fonction sur la même valeur : bit à bit identique, aucune perte de débit (cosimulation RTL réussie sur 1 024 SC).
 - Après routage : 64,4 k LUT (−14 %), 100 k FF, 422 DSP, 292 MHz (contre 300), puissance dynamique 4,25 W (SAIF, contre 4,58) → **1,92 µJ par précodeur (contre 2,05)**, toujours ~2× moins que WMMSE à débit égal (3,84-4,37 µJ).
 - **Version déroulée/pipelinée (stream)** : cosimulation RTL réussie, **1 127 cycles par lot de 64 SC** (contre 8 441 en fold, 7,5× plus rapide par instance) ; placement-routage en attente (mémoire de srvgrm07).
-- 8 couches repliée : synthèse relancée (deux tentatives tuées par manque de mémoire sur srvgrm07, 31 Go partagés avec les P&R).
+- **8 couches repliée (`l8_fold8_preq`, synthèse HLS terminée le 30 nov., 11 h de synthèse, 9,7 Go)** : estimation HLS 703 k LUT (54 % de l'U280), 492 k FF, 962 DSP, 299 BRAM ; 64 SC en 8 991 cycles (intervalle 8 220), Fmax estimée 343 MHz : une instance par carte, tient le 1/3 de bande si Fmax réelle ≥ 281 MHz. Le 8 couches tient donc sur l'U280 en version repliée (la version déroulée demandait 1,28 M LUT). Estimation de synthèse seulement : pour le 2 couches, le routage avait divisé les LUT par 2,3 (171 k → 75 k). Placement-routage à faire.
 
 ## Prochaine étape
 (1) 3 graines pour l'attention en fréquence D64. (2) Réduire le coût. (3) Bootstrap sur les tirages. (4) Faire le point avant d'aller plus loin (pilote 20 dB, vieillissement, M64).
