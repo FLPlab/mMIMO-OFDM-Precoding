@@ -48,7 +48,22 @@ Une sous-porteuse : $\Hm\in\mathbb{C}^{K\times M}$ ($K$ utilisateurs, $M$ antenn
 \end{tabular}
 \end{center}
 
-\paragraph{Pourquoi lire $\Gm$ et prédire $\Cm$.} La partie de $\Wm$ hors de l'espace de $\Hm^H$ dépense de la puissance sans changer aucun SINR, donc $\Wm=\Hm^H\Cm$ à l'optimum. Alors $\Hm\Wm=\Gm\Cm$ : le débit ne dépend que de $(\Gm,\Cm,\sigma^2)$.
+\paragraph{Pourquoi lire $\Gm$ et prédire $\Cm$.}
+Résultat connu \cite{bjornson2014,zhao2023} ; démonstration en trois lignes. On écrit $\Wm=\Hm^H\Cm+\Wm_\perp$ avec $\Hm\Wm_\perp=\mathbf{0}$ :
+\begin{align*}
+  \text{(i)}\quad & \h_k\w_j=\h_k\Hm^H\mathbf{c}_j \ \ \forall k,j \quad\Rightarrow\quad \text{$\Wm_\perp$ ne change aucun SINR ;}\\
+  \text{(ii)}\quad & \|\Wm\|_F^2=\|\Hm^H\Cm\|_F^2+\|\Wm_\perp\|_F^2 \quad\Rightarrow\quad \text{$\Wm_\perp$ ne fait que consommer de la puissance ;}\\
+  \text{(iii)}\quad & \Wm_\perp=\mathbf{0}\ \text{puis remise à l'échelle} \quad\Rightarrow\quad \text{tous les SINR augmentent : à l'optimum, } \Wm=\Hm^H\Cm .
+\end{align*}
+Avec $\Wm=\Hm^H\Cm$ : $\ \Hm\Wm=\Gm\Cm\ $ et $\ \|\Wm\|_F^2=\operatorname{tr}(\Cm^H\Gm\Cm)$. Le débit et la contrainte ne dépendent que de $(\Gm,\Cm,\sigma^2)$, donc le $\Cm$ optimal est une fonction $\Cm^\star=F(\Gm,\sigma^2)$ : c'est $F$ que le réseau apprend. RZF en est le cas le plus simple, $F=(\Gm+\alpha\I)^{-1}$ ; Björnson donne la forme générale $\Cm^\star=(\Lambda\Gm+\sigma^2\I)^{-1}P^{1/2}$ (paramètres $\Lambda$, $P$ diagonaux, inconnus).
+
+\textbf{Pourquoi cela donne peu de paramètres}
+\begin{itemize}
+  \item Entrée et sortie de taille $K\times K$, indépendantes de $M$ : 16 nombres au lieu de $4\times64$.
+  \item Permuter les utilisateurs ($\Hm\to\Pi\Hm$) donne $\Gm\to\Pi\Gm\Pi^T$ et $\Cm^\star\to\Pi\Cm^\star\Pi^T$ : une même fonction par paire $(j,k)$, poids partagés.
+  \item $F$ est une fonction matricielle de $\Gm$ (inverse régularisée) : des produits de matrices suffisent (Neumann, Newton--Schulz), c'est le produit triangulaire.
+  \item On ne réapprend ni la géométrie des antennes, ni la projection $\Hm^H$ : elle est appliquée à la fin, sans paramètre.
+\end{itemize}
 \begin{center}\small
 \begin{tabular}{@{}lll@{}}
 \toprule
@@ -61,6 +76,7 @@ Mesuré en massif & $\approx50\,\%$ de RZF & $=$ WMMSE convergé\\
 \bottomrule
 \end{tabular}
 \end{center}
+Autre choix de la littérature : imposer la forme de Björnson et n'apprendre que $(\Lambda,P)$ \cite{xia2020}. Nous apprenons $\Cm$ librement ; la forme de Björnson sert de diagnostic (le $\Cm$ appris la suit à 1--5\,\% près).
 
 %=====================================================================
 \section{Le réseau par paires}
@@ -271,5 +287,7 @@ avec $\tau_{\mathrm{rms}}$ (étalement des retards) estimé depuis les pilotes, 
 \bibitem{bergen2021} L.~Bergen, T.~O'Donnell, D.~Bahdanau, « Systematic generalization with edge transformers », \emph{NeurIPS}, 2021.
 \bibitem{jumper2021} J.~Jumper et al., « Highly accurate protein structure prediction with AlphaFold », \emph{Nature}, 2021.
 \bibitem{moons2017} B.~Moons, K.~Goetschalckx, N.~Van Berckelaer, M.~Verhelst, « Minimum energy quantized neural networks », \emph{Asilomar}, 2017.
+\bibitem{bjornson2014} E.~Björnson, M.~Bengtsson, B.~Ottersten, « Optimal multiuser transmit beamforming: A difficult problem with a simple solution structure », \emph{IEEE Signal Process.\ Mag.}, vol.~31, n\textsuperscript{o}~4, 2014.
+\bibitem{xia2020} W.~Xia, G.~Zheng, Y.~Zhu, J.~Zhang, J.~Wang, A.~P.~Petropulu, « A deep learning framework for optimization of MISO downlink beamforming », \emph{IEEE Trans.\ Commun.}, vol.~68, n\textsuperscript{o}~3, 2020.
 \end{thebibliography}
 \end{document}

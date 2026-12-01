@@ -46,7 +46,22 @@ Step & Computation & Size & Learned?\\
 \end{tabular}
 \end{center}
 
-\paragraph{Why read $\Gm$ and predict $\Cm$.} The part of $\Wm$ outside the range of $\Hm^H$ spends power without changing any SINR, so $\Wm=\Hm^H\Cm$ at the optimum. Then $\Hm\Wm=\Gm\Cm$: the rate depends on $(\Gm,\Cm,\sigma^2)$ only.
+\paragraph{Why read $\Gm$ and predict $\Cm$.}
+Known result \cite{bjornson2014,zhao2023}; three-line proof. Write $\Wm=\Hm^H\Cm+\Wm_\perp$ with $\Hm\Wm_\perp=\mathbf{0}$:
+\begin{align*}
+  \text{(i)}\quad & \h_k\w_j=\h_k\Hm^H\mathbf{c}_j \ \ \forall k,j \quad\Rightarrow\quad \text{$\Wm_\perp$ changes no SINR;}\\
+  \text{(ii)}\quad & \|\Wm\|_F^2=\|\Hm^H\Cm\|_F^2+\|\Wm_\perp\|_F^2 \quad\Rightarrow\quad \text{$\Wm_\perp$ only consumes power;}\\
+  \text{(iii)}\quad & \Wm_\perp=\mathbf{0}\ \text{then rescaling} \quad\Rightarrow\quad \text{every SINR increases: at the optimum, } \Wm=\Hm^H\Cm .
+\end{align*}
+With $\Wm=\Hm^H\Cm$: $\ \Hm\Wm=\Gm\Cm\ $ and $\ \|\Wm\|_F^2=\operatorname{tr}(\Cm^H\Gm\Cm)$. Rate and constraint depend on $(\Gm,\Cm,\sigma^2)$ only, so the optimal $\Cm$ is a function $\Cm^\star=F(\Gm,\sigma^2)$: the network learns $F$. RZF is the simplest case, $F=(\Gm+\alpha\I)^{-1}$; Bj\"ornson gives the general form $\Cm^\star=(\Lambda\Gm+\sigma^2\I)^{-1}P^{1/2}$ (diagonal, unknown $\Lambda$, $P$).
+
+\textbf{Why this gives few parameters}
+\begin{itemize}
+  \item Input and output are $K\times K$, independent of $M$: 16 numbers instead of $4\times64$.
+  \item Permuting users ($\Hm\to\Pi\Hm$) gives $\Gm\to\Pi\Gm\Pi^T$ and $\Cm^\star\to\Pi\Cm^\star\Pi^T$: one function per pair $(j,k)$, shared weights.
+  \item $F$ is a matrix function of $\Gm$ (regularised inverse): matrix products suffice (Neumann, Newton--Schulz), i.e.\ the triangular product.
+  \item Antenna geometry and the projection $\Hm^H$ are not learned: the projection is applied at the end, without parameters.
+\end{itemize}
 \begin{center}\small
 \begin{tabular}{@{}lll@{}}
 \toprule
@@ -59,6 +74,7 @@ Measured in massive & $\approx50\%$ of RZF & $=$ converged WMMSE\\
 \bottomrule
 \end{tabular}
 \end{center}
+Another option in the literature: impose Bj\"ornson's form and learn only $(\Lambda,P)$ \cite{xia2020}. We learn $\Cm$ freely; Bj\"ornson's form serves as a diagnostic (the learned $\Cm$ follows it within 1--5\%).
 
 %=====================================================================
 \section{The pair network}
@@ -269,5 +285,7 @@ with $\tau_{\mathrm{rms}}$ (delay spread) estimated from the pilots, and $(\alph
 \bibitem{bergen2021} L.~Bergen, T.~O'Donnell, D.~Bahdanau, ``Systematic generalization with edge transformers,'' \emph{NeurIPS}, 2021.
 \bibitem{jumper2021} J.~Jumper et al., ``Highly accurate protein structure prediction with AlphaFold,'' \emph{Nature}, 2021.
 \bibitem{moons2017} B.~Moons, K.~Goetschalckx, N.~Van Berckelaer, M.~Verhelst, ``Minimum energy quantized neural networks,'' \emph{Asilomar}, 2017.
+\bibitem{bjornson2014} E.~Bj\"ornson, M.~Bengtsson, B.~Ottersten, ``Optimal multiuser transmit beamforming: A difficult problem with a simple solution structure,'' \emph{IEEE Signal Process.\ Mag.}, vol.~31, no.~4, 2014.
+\bibitem{xia2020} W.~Xia, G.~Zheng, Y.~Zhu, J.~Zhang, J.~Wang, A.~P.~Petropulu, ``A deep learning framework for optimization of MISO downlink beamforming,'' \emph{IEEE Trans.\ Commun.}, vol.~68, no.~3, 2020.
 \end{thebibliography}
 \end{document}
