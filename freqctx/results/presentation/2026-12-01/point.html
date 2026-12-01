@@ -93,6 +93,13 @@ figcaption b{font-family:var(--mono);font-weight:500;color:var(--muted);margin-r
 }
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 html{scroll-behavior:smooth}
+.eq{white-space:pre}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:12px 0}
+.cols>div{background:var(--paper);border:1px solid var(--rule);border-radius:8px;padding:12px 14px}
+.cols h4{margin:0 0 4px}
+.cols p,.cols li{font-size:14.5px}
+td.io{font-family:var(--mono);font-size:13px;white-space:nowrap}
+.verdict{font-family:var(--cond);font-weight:600;font-size:17px;margin:14px 0 4px}
 </style>
 
 <div class="wrap">
@@ -100,13 +107,16 @@ html{scroll-behavior:smooth}
   <p>Sommaire</p>
   <ol>
     <li><a href="#bref">En bref</a></li>
-    <li><a href="#feuille">Feuille de route du 25 nov.</a></li>
+    <li><a href="#francois">Demandes de François</a></li>
+    <li><a href="#systeme">Système</a></li>
+    <li><a href="#wmmse">WMMSE et R-WMMSE</a></li>
     <li><a href="#archi">Architecture</a></li>
-    <li><a href="#pas">Pas fréquentiel adaptatif</a></li>
+    <li><a href="#retards">Domaine des retards</a></li>
+    <li><a href="#petit">Pourquoi si petit</a></li>
+    <li><a href="#pas">Pas adaptatif</a></li>
     <li><a href="#appris">Ce qu'on a appris</a></li>
     <li><a href="#resultats">Résultats</a></li>
-    <li><a href="#complexite">Paramètres et opérations</a></li>
-    <li><a href="#energie">Énergie</a></li>
+    <li><a href="#energie">Énergie et EE</a></li>
     <li><a href="#fpga">FPGA</a></li>
     <li><a href="#limites">Limites et suite</a></li>
   </ol>
@@ -116,372 +126,417 @@ html{scroll-behavior:smooth}
 <header class="top">
   <p class="eyebrow">freqctx · rencontre avec François Leduc-Primeau · mardi 1er décembre 2026, 10 h</p>
   <h1>Précodeur MU-MIMO OFDM appris depuis les pilotes</h1>
-  <p class="lede">Point d'avancement depuis la réunion du 25 novembre : architecture retenue, ce qu'on a compris, résultats en zero-shot et en CSI estimé, énergie face à RZF et WMMSE, et implantation FPGA.</p>
-  <p class="sub">Débits en bps/Hz (débit somme). M = 8 antennes, K = 4 utilisateurs sauf mention contraire. Détail de tous les chiffres : <code>FINDINGS.md</code>, phases 14 à 19 ; dépôt <code>github.com/FLPlab/mMIMO-OFDM-Precoding</code>, branche <code>freqctx</code>.</p>
+  <p class="lede">Ce qui a changé depuis le 25 novembre, thème par thème : concepts, formulations, entrées et sorties, résultats.</p>
+  <p class="sub">Débit somme en bps/Hz. M = 8 antennes, K = 4 utilisateurs sauf mention contraire. Chiffres complets : <code>FINDINGS.md</code> (phases 14 à 19), dépôt <code>FLPlab/mMIMO-OFDM-Precoding</code>, branche <code>freqctx</code>.</p>
 </header>
 
 <!-- ============================================================ -->
 <section id="bref">
 <h2><span class="n">1</span>En bref</h2>
 <div class="key">
-  <div><b>Zero-shot : au niveau de WMMSE convergé</b><span>Entraîné sur des canaux 3GPP seulement, le précodeur égale WMMSE 300 itérations sur les trois sites du labo jusqu'à 30 dB, sans aucune donnée de site.</span></div>
-  <div><b>L'écart au fort SNR est compris et comblé</b><span>Le réseau a une précision relative d'environ 0,5 %, ce qui laisse une interférence résiduelle vers −45 dB. Une deuxième passe corrige la première solution.</span></div>
-  <div><b>CSI estimé : devant les chaînes classiques</b><span>La chaîne complète depuis les pilotes bat la meilleure chaîne classique dans 17 cas sur 18 (bootstrap), et transmet le meilleur débit avec modulation réelle.</span></div>
-  <div><b>Énergie : ~2× moins que WMMSE à débit égal</b><span>Mesuré sur FPGA réel avec RZF et WMMSE implantés par le même outil. RZF reste environ 3× moins cher, mais perd 7,6 bps/Hz.</span></div>
+  <div><b>Zero-shot au niveau de WMMSE convergé</b><span>Entraîné sur 3GPP seulement, sans donnée de site, jusqu'à 30 dB sur les 3 sites du labo.</span></div>
+  <div><b>Écart au fort SNR compris et comblé</b><span>Limite de précision du réseau (fuite ≈ −45 dB), corrigée par une deuxième passe.</span></div>
+  <div><b>CSI estimé : devant les chaînes classiques</b><span>17 cas sur 18 (bootstrap) ; meilleur débit transmis avec modulation réelle.</span></div>
+  <div><b>Énergie : ~2× moins que WMMSE à débit égal</b><span>Mesuré sur FPGA. RZF reste ~3× moins cher, pour 7,6 bps/Hz de moins.</span></div>
 </div>
 </section>
 
 <!-- ============================================================ -->
-<section id="feuille">
-<h2><span class="n">2</span>Feuille de route du 25 novembre</h2>
-<p class="sub">Demandes de François et points notés pendant la réunion, avec ce qui a été fait.</p>
+<section id="francois">
+<h2><span class="n">2</span>Demandes de François (25 nov.)</h2>
 <div class="tw"><table>
-<thead><tr><th>Demande</th><th>Ce qu'on a fait</th><th>Réponse</th><th>État</th></tr></thead>
+<thead><tr><th>Demande</th><th>Réponse</th><th>État</th></tr></thead>
 <tbody>
-<tr><td>Entraînement plus général pour le zero-shot (UMa seul, 2-3 modèles 3GPP)</td><td>UMa seul, mélange 3GPP, UMi seul (chaîne complète), entraînement jusqu'à 40 dB, tirages à fort SINR</td><td>Aucun changement d'entraînement ne comble l'écart au fort SNR (±0,1 bps/Hz). L'écart vient de la précision du réseau ; c'est la deuxième passe (architecture) qui le comble.</td><td><span class="pill p-ok">Fait</span></td></tr>
-<tr><td>Fine-tuning complet ou PEFT si &lt; 100 % ; few-shot ~40 échantillons</td><td>Complet, LoRA rang 4, valeurs singulières seules ; 40, 400 et 4 000 canaux du site ; aussi sur la deuxième passe seule</td><td>Avec 40 échantillons, le fine-tuning complet dégrade (−0,1 à −0,5 : sur-apprentissage), LoRA limite la casse sans gagner. Avec 4 000 : +0,07 à +0,21. L'écart ne vient pas du site : le zero-shot suffit.</td><td><span class="pill p-ok">Fait</span></td></tr>
-<tr><td>CSI imparfait : erreur synthétique à l'entraînement, vrai estimateur au déploiement</td><td>Erreur gaussienne de −25 à −5 dB par utilisateur ; déploiement Sionna avec LS + LMMSE ; chaîne complète depuis les pilotes</td><td>Précodeur seul + LMMSE : au niveau de WMMSE robuste. Chaîne complète : devant la meilleure chaîne classique dans 17 cas sur 18.</td><td><span class="pill p-ok">Fait</span></td></tr>
-<tr><td>BER avec une modulation, en CSI imparfait</td><td>QAM Gray (QPSK à 256-QAM), modulation adaptative par flux, BER cible 10⁻³, non codé</td><td>Meilleur débit transmis partout (UMi + 3 sites). Ericsson, pilote 10 dB, 30 dB : 24,2 contre 22,2.</td><td><span class="pill p-ok">Fait</span></td></tr>
-<tr><td>Courbe complète débit / SNR (enjeu au fort SNR)</td><td>Courbes denses de 0 à 30 dB, et jusqu'à 40 dB en CSI parfait</td><td>Figures 1, 2 et 6.</td><td><span class="pill p-ok">Fait</span></td></tr>
-<tr><td>Battre RZF en complexité, même à Ericsson (modèle ASIC)</td><td>Audit des calculs d'énergie, R-WMMSE, bits mesurés, puis comparaison sur FPGA réel</td><td>Non atteignable : RZF coûte 3 à 5× moins (ASIC), ~3× moins (FPGA). Notre gain est en débit : +7,6 bps/Hz à St-Catherine.</td><td><span class="pill p-no">Non atteint</span></td></tr>
-<tr><td>FPGA déroulé et pipeliné : 64 SC le plus vite possible, nombre d'instances, dérouler tout ou couche par couche, dupliquer</td><td>Quatre architectures générées (couche par couche, déroulée, repliée), cosimulation RTL, placement-routage, puissance</td><td>Déroulée : 64 SC en 1 127 cycles (cosimulation). Repliée : routée à 292 MHz, ~15 instances par carte. Déroulage complet : impossible (16× les LUT).</td><td><span class="pill p-part">En partie</span></td></tr>
-<tr><td>Ressources FPGA dans l'objectif ART (coût par poids + coût par activation)</td><td>Modèle LUT par MAC calibré sur 68 synthèses HLS, intégré à la perte d'ART</td><td>λ = 0,3 : 24,56 bps/Hz (au-dessus de l'objectif énergie), poids 2-3 bits, aucun DSP pour les poids. Reste à ajouter le coût de stockage des activations.</td><td><span class="pill p-part">En partie</span></td></tr>
-<tr><td>Transférer le dépôt sur FLPlab</td><td><code>github.com/FLPlab/mMIMO-OFDM-Precoding</code></td><td>Code, résultats et cette note sur la branche <code>freqctx</code>.</td><td><span class="pill p-ok">Fait</span></td></tr>
+<tr><td>Entraînement plus général pour le zero-shot (UMa seul, 2-3 modèles 3GPP)</td><td>UMa seul, UMi seul et le mélange donnent la même chose (±0,1). L'écart venait de la précision du réseau ; la deuxième passe le comble.</td><td><span class="pill p-ok">Fait</span></td></tr>
+<tr><td>Fine-tuning complet ou PEFT ; few-shot ~40 échantillons</td><td>40 échantillons : le complet dégrade (−0,1 à −0,5), LoRA limite la casse. 4 000 : +0,07 à +0,21. Inutile, le zero-shot suffit.</td><td><span class="pill p-ok">Fait</span></td></tr>
+<tr><td>CSI imparfait : erreur synthétique à l'entraînement, vrai estimateur au déploiement</td><td>Précodeur seul + LMMSE ≈ WMMSE robuste. Chaîne complète depuis les pilotes : devant la meilleure chaîne classique (17/18).</td><td><span class="pill p-ok">Fait</span></td></tr>
+<tr><td>BER avec modulation</td><td>Modulation adaptative par flux, BER cible 10⁻³ : meilleur débit transmis partout.</td><td><span class="pill p-ok">Fait</span></td></tr>
+<tr><td>Courbe complète débit / SNR</td><td>0-30 dB (40 dB en CSI parfait), figures 1, 2, 6.</td><td><span class="pill p-ok">Fait</span></td></tr>
+<tr><td>Battre RZF en complexité, même à Ericsson</td><td>Non atteignable : RZF coûte 2 à 10× moins (ASIC), ~3× moins (FPGA). Notre gain est en débit, et en énergie face à WMMSE à débit égal.</td><td><span class="pill p-no">Non atteint</span></td></tr>
+<tr><td>FPGA déroulé et pipeliné, 64 SC au plus vite, instances</td><td>Déroulée : 64 SC en 1 127 cycles (cosim). Repliée : routée à 292 MHz, ~15 instances par carte.</td><td><span class="pill p-part">En partie</span></td></tr>
+<tr><td>Ressources FPGA dans l'objectif ART</td><td>Coût LUT/MAC calibré sur 68 synthèses : 24,56 bps/Hz, poids 2-3 bits sans DSP. Il manque le stockage des activations.</td><td><span class="pill p-part">En partie</span></td></tr>
+<tr><td>Dépôt sur FLPlab</td><td><code>github.com/FLPlab/mMIMO-OFDM-Precoding</code></td><td><span class="pill p-ok">Fait</span></td></tr>
 </tbody></table></div>
+<h4>Questions pour François</h4>
+<ul>
+  <li>Valider la référence d'énergie : R-WMMSE, classiques sur 16 bits (et bits mesurés en complément).</li>
+  <li>Priorité suivante : v0 complète sur FPGA, contrainte de puissance par antenne, ou contrôle de débit par utilisateur ?</li>
+  <li>Convention d'angles des sites MIMO GenEE (Jerome).</li>
+</ul>
+</section>
+
+<!-- ============================================================ -->
+<section id="systeme">
+<h2><span class="n">3</span>Système</h2>
+<ul>
+  <li>Liaison descendante OFDM : 20 MHz, Δf = 30 kHz, F = 612 sous-porteuses, créneau de 0,5 ms. Une station avec M antennes, K utilisateurs à une antenne.</li>
+  <li>Par sous-porteuse : canal <span class="m">H ∈ ℂ<sup>K×M</sup></span>, précodeur <span class="m">W ∈ ℂ<sup>M×K</sup></span>.</li>
+</ul>
+<div class="eq">SINR<sub>k</sub> = |h<sub>k</sub>w<sub>k</sub>|² / ( Σ<sub>j≠k</sub> |h<sub>k</sub>w<sub>j</sub>|² + σ² )
+max<sub>W</sub>  R(W) = Σ<sub>k</sub> log₂(1 + SINR<sub>k</sub>)     s.c.  ‖W‖<sub>F</sub>² = P,     SNR = P/σ²</div>
+<ul>
+  <li>Entraînement : Sionna 3GPP (UMi, UMa, RMa), puissances réelles (utilisateurs de puissances inégales). Test : sites du labo par lancer de rayons (St-Catherine, Décarie, Ericsson), jamais vus.</li>
+</ul>
+</section>
+
+<!-- ============================================================ -->
+<section id="wmmse">
+<h2><span class="n">4</span>WMMSE et R-WMMSE</h2>
+<h3>WMMSE (Shi, Razaviyayn, Luo, He, IEEE TSP 2011)</h3>
+<p>Le débit somme n'est pas convexe en W. WMMSE le remplace par un problème équivalent en erreurs quadratiques pondérées, où chaque variable a une mise à jour en forme fermée.</p>
+<div class="eq">e<sub>k</sub> = E|u<sub>k</sub>* y<sub>k</sub> − s<sub>k</sub>|²                       <i>erreur du récepteur u<sub>k</sub> (scalaire)</i>
+min<sub>W,u,ω</sub>  Σ<sub>k</sub> ( ω<sub>k</sub> e<sub>k</sub> − log ω<sub>k</sub> )    s.c. ‖W‖<sub>F</sub>² ≤ P      <i>même optimum que max R(W)</i></div>
+<p>Une itération met à jour les trois blocs à tour de rôle :</p>
+<div class="eq">τ<sub>k</sub> = Σ<sub>j</sub> |h<sub>k</sub>w<sub>j</sub>|² + σ²
+u<sub>k</sub> = h<sub>k</sub>w<sub>k</sub> / τ<sub>k</sub>                                   <i>récepteur MMSE</i>
+ω<sub>k</sub> = 1/e<sub>k</sub> = τ<sub>k</sub> / (τ<sub>k</sub> − |h<sub>k</sub>w<sub>k</sub>|²)                  <i>poids = 1 + SINR<sub>k</sub></i>
+W = ( Hᴴ A H + μ I<sub>M</sub> )⁻¹ Hᴴ B                     <i>A = diag(ω<sub>k</sub>|u<sub>k</sub>|²), B = diag(ω<sub>k</sub>u<sub>k</sub>)</i>
+μ = (σ²/P) Σ<sub>k</sub> ω<sub>k</sub>|u<sub>k</sub>|²,  puis W mis à l'échelle pour ‖W‖<sub>F</sub>² = P</div>
+<ul>
+  <li>Initialisé par RZF : <span class="m">W ∝ Hᴴ(HHᴴ + (Kσ²/P) I<sub>K</sub>)⁻¹</span>. Converge vers un point stationnaire, en 30 à 300 itérations au fort SNR (des milliers en massif).</li>
+  <li>Écrit ainsi, chaque itération inverse une matrice M×M : coût O(M³).</li>
+</ul>
+<h3>R-WMMSE (Zhao, Lu, Shi, Luo, IEEE TSP 2023, arXiv:2205.06225)</h3>
+<p>Le précodeur optimal s'écrit <span class="m">W = HᴴC</span>, avec C de taille K×K. Avec l'identité <span class="m">(HᴴAH + μI<sub>M</sub>)⁻¹Hᴴ = Hᴴ(AG + μI<sub>K</sub>)⁻¹</span> et G = HHᴴ, tout se fait sur C :</p>
+<div class="eq">G = H Hᴴ                                   <i>une fois : 4K²M MAC</i>
+répéter :  E = G C                           <i>E<sub>kj</sub> = h<sub>k</sub>w<sub>j</sub></i>
+           τ<sub>k</sub>, u<sub>k</sub>, ω<sub>k</sub>  depuis E
+           C ← ν (A G + μ I<sub>K</sub>)⁻¹ B             <i>inversion K×K</i>
+           ν tel que tr(Cᴴ G C) = P
+W = Hᴴ C                                   <i>une fois : 4MK² MAC</i></div>
+<ul>
+  <li>Même précodeur que WMMSE (écart mesuré ~10⁻⁷), coût par itération indépendant de M. Notre « forme de Gram » était donc déjà publiée : c'est la référence principale.</li>
+</ul>
+<div class="tw"><table>
+<thead><tr><th>Convention de comptage (M = 64, K = 4)</th><th class="num">MAC</th><th>Utilisée par</th></tr></thead>
+<tbody>
+<tr><td>RZF</td><td class="num">9,0 k</td><td>—</td></tr>
+<tr class="ours"><td>R-WMMSE (référence retenue)</td><td class="num">9,0 k + 1,1 k / it.</td><td>Zhao et al. 2023</td></tr>
+<tr><td>WMMSE, une inversion M×M par itération</td><td class="num">1,19 M / it.</td><td>Littérature classique (Pellaco et al., Schynol &amp; Pesavento)</td></tr>
+<tr><td>WMMSE, une inversion M×M par utilisateur et par itération</td><td class="num">2,88 M / it.</td><td>SiPS, BitAdapt (redondant)</td></tr>
+</tbody></table></div>
+<p class="sub">Le 25 novembre, nous avions présenté une forme intermédiaire. Elle est remplacée par R-WMMSE.</p>
 </section>
 
 <!-- ============================================================ -->
 <section id="archi">
-<h2><span class="n">3</span>Architecture (v0)</h2>
-<p class="sub">Un encodeur sur toute la bande, puis le même petit précodeur appliqué à chaque sous-porteuse. Aucune inversion de matrice, aucune division.</p>
-
-<div class="chain" role="img" aria-label="Chaîne : pilotes, encodeur fréquentiel, matrice de Gram, transformer par paires, deuxième passe au-delà de 20 dB, précodeur W">
-  <div class="blk"><b>Pilotes montants</b>Estimation LS par utilisateur (peigne de K utilisateurs)</div>
-  <div class="arrow">→</div>
-  <div class="blk learn"><b>Encodeur fréquentiel</b>Débruite le canal dans le domaine des retards, toute la bande<span class="m">27,7 k param. · 161 k MAC/SC</span></div>
-  <div class="arrow">→</div>
-  <div class="blk"><b>Gram par SC</b>H̃ normalisé par utilisateur, G̃ = H̃H̃ᴴ (K×K)<span class="m">4K²M MAC</span></div>
-  <div class="arrow">→</div>
-  <div class="blk learn"><b>Transformer par paires</b>8 couches, un token par paire d'utilisateurs → C₁<span class="m">44,6 k param. · 717 k MAC/SC</span></div>
-  <div class="arrow">→</div>
-  <div class="blk learn opt"><b>2e passe (SNR &gt; 20 dB)</b>Voit le canal effectif, corrige C₁ → C₂<span class="m">22,6 k param. · 363 k MAC/SC</span></div>
-  <div class="arrow">→</div>
-  <div class="blk"><b>Précodeur</b>W = H̃ᴴC, normalisé à la puissance P<span class="m">4MK² MAC</span></div>
+<h2><span class="n">5</span>Architecture (v0)</h2>
+<div class="chain" role="img" aria-label="Pilotes, encodeur, Gram, transformer, deuxième passe, précodeur">
+  <div class="blk"><b>Pilotes</b>LS par utilisateur</div><div class="arrow">→</div>
+  <div class="blk learn"><b>Encodeur</b>domaine des retards, toute la bande</div><div class="arrow">→</div>
+  <div class="blk"><b>Gram</b>G̃ = H̃H̃ᴴ par SC</div><div class="arrow">→</div>
+  <div class="blk learn"><b>Transformer par paires</b>8 couches → C₁</div><div class="arrow">→</div>
+  <div class="blk learn opt"><b>2e passe</b>si SNR &gt; 20 dB → C₂</div><div class="arrow">→</div>
+  <div class="blk"><b>Précodeur</b>W = H̃ᴴC</div>
 </div>
+<div class="tw"><table>
+<thead><tr><th>Bloc</th><th>Entrée</th><th>Sortie</th><th class="num">Param.</th><th class="num">MAC/SC</th></tr></thead>
+<tbody>
+<tr><td>Encodeur fréquentiel</td><td class="io">Y<sub>k</sub> ∈ ℂ<sup>153×M</sup> (pilotes LS), SNR pilote</td><td class="io">Ĥ ∈ ℂ<sup>612×K×M</sup></td><td class="num">27,7 k</td><td class="num">161 k</td></tr>
+<tr><td>Normalisation, Gram</td><td class="io">Ĥ<sub>f</sub> ∈ ℂ<sup>K×M</sup></td><td class="io">H̃ (lignes unitaires), p<sub>k</sub>, G̃ ∈ ℂ<sup>K×K</sup></td><td class="num">0</td><td class="num">4K²M</td></tr>
+<tr><td>Transformer par paires</td><td class="io">K² tokens f<sub>jk</sub> ∈ ℝ⁷</td><td class="io">C₁ ∈ ℂ<sup>K×K</sup></td><td class="num">44,6 k</td><td class="num">717 k</td></tr>
+<tr><td>2e passe (SNR &gt; 20 dB)</td><td class="io">G̃, E = G̃C₁, C₁</td><td class="io">C₂ = C₁ + ΔC</td><td class="num">22,6 k</td><td class="num">363 k</td></tr>
+<tr><td>Sortie</td><td class="io">H̃, C</td><td class="io">W = νH̃ᴴC ∈ ℂ<sup>M×K</sup></td><td class="num">0</td><td class="num">4MK²</td></tr>
+</tbody></table></div>
 
-<h3>Pourquoi le réseau lit G et non H</h3>
+<h3>Pourquoi le réseau lit G</h3>
 <ul>
-  <li>Tout précodeur linéaire optimal (RZF, MMSE, WMMSE) s'écrit <span class="m">W = HᴴC</span>, avec C une petite matrice K×K. La partie de W hors de l'espace engendré par Hᴴ dépense de la puissance sans changer aucun SINR.</li>
-  <li>Avec <span class="m">W = HᴴC</span>, les SINR et la puissance ne dépendent que de <span class="m">G = HHᴴ</span> et de C. Le réseau prédit donc C à partir de G : rien n'est perdu en CSI parfait.</li>
-  <li>Conséquences : le coût du réseau ne dépend presque pas du nombre d'antennes, les mêmes poids servent pour M = 8 et M = 64, et la géométrie du réseau d'antennes disparaît de l'entrée, ce qui aide à généraliser aux sites jamais vus.</li>
+  <li>Toute partie de W hors de l'espace de Hᴴ dépense de la puissance sans changer aucun SINR, donc <span class="m">W = HᴴC</span> à l'optimum.</li>
+  <li>Alors <span class="m">HW = GC</span> et <span class="m">‖W‖² = tr(CᴴGC)</span> : le débit ne dépend que de (G, C, σ²). Prédire C depuis G ne perd rien en CSI parfait.</li>
+  <li>Le coût ne dépend presque pas de M : les mêmes poids servent pour M = 8 et M = 64.</li>
 </ul>
 
-<h3>Le transformer par paires</h3>
+<h3>Transformer par paires</h3>
+<div class="eq">tokens         (j,k), j,k = 1..K   →  K² = 16 tokens, état e<sub>jk</sub> ∈ ℂ<sup>16</sup>
+entrée         f<sub>jk</sub> = [Re G̃<sub>jk</sub>, Im G̃<sub>jk</sub>, |G̃<sub>jk</sub>|, δ<sub>jk</sub>, SNR<sub>dB</sub>/10, p<sub>j</sub>, p<sub>k</sub>]
+couche ℓ       x<sub>jk</sub> = LN(e<sub>jk</sub>) ⊕ G̃<sub>jk</sub>
+               m<sub>jk</sub> = (1/K) Σ<sub>l</sub> a(x<sub>jl</sub>) ⊙ b(x<sub>lk</sub>)          <i>produit matriciel sur les utilisateurs</i>
+               e<sub>jk</sub> ← e<sub>jk</sub> + W₂ GELU(W₁ [x<sub>jk</sub>, m<sub>jk</sub>])
+sortie         C<sub>jk</sub> = w<sub>r</sub>ᵀ e<sub>jk</sub></div>
 <ul>
-  <li><strong>Un token par paire ordonnée d'utilisateurs (j, k)</strong> : 16 tokens pour K = 4. Chaque token porte un état de 16 nombres complexes, initialisé à partir de G̃<sub>jk</sub>, du SNR et des puissances relatives des deux utilisateurs.</li>
-  <li><strong>Chaque couche</strong> fait trois choses : normaliser l'état, mélanger les paires par un produit « triangulaire », puis appliquer un petit réseau dense à chaque token.</li>
-</ul>
-<div class="eq">m<sub>jk</sub> = (1/K) Σ<sub>l</sub> a(x<sub>jl</sub>) ⊙ b(x<sub>lk</sub>)        <i>produit matriciel sur les utilisateurs</i>
-e<sub>jk</sub> ← e<sub>jk</sub> + FFN([x<sub>jk</sub>, m<sub>jk</sub>])          <i>réseau dense par token, résiduel</i>
-C<sub>jk</sub> = w<sub>r</sub>ᵀ e<sub>jk</sub>   puis   W = ν H̃ᴴC</div>
-<ul>
-  <li>Le produit triangulaire est un produit de matrices sur l'indice des utilisateurs. Avec un canal qui porte G̃, il reproduit des étapes d'inversion itérative (Neumann, Newton–Schulz) : <strong>chaque couche ressemble à une étape d'inversion, sans division</strong>.</li>
-  <li>Permuter les utilisateurs permute les tokens (équivariance) : aucun ordre arbitraire n'est appris.</li>
-</ul>
-
-<h3>La deuxième passe</h3>
-<ul>
-  <li>Elle reçoit le <strong>canal effectif</strong> de la première solution, <span class="m">E = G̃C₁</span> (ce que chaque utilisateur recevrait, interférence comprise), et sort une correction : <span class="m">C₂ = C₁ + ΔC(G̃, E, C₁)</span>.</li>
-  <li>Même bloc que la base, 4 couches. Sa sortie est initialisée à zéro (au départ, elle rend exactement la base), et la base reste figée pendant son entraînement.</li>
-  <li>C'est l'argument du raffinement itératif classique : l'erreur est calculée exactement par des produits, donc une correction juste à 10 % divise l'erreur par 10.</li>
-  <li>Activée seulement au-delà de 20 dB (perte ≤ 0,02 bps/Hz en dessous). La répéter 2 à 4 fois continue de gagner et reste stable : Ericsson ×4 à 30 dB = 36,14 contre 36,15 pour WMMSE 300.</li>
+  <li>m est un produit de matrices sur l'indice des utilisateurs. Avec un canal qui porte G̃, il reproduit des étapes d'inversion itérative (Neumann, Newton–Schulz) : chaque couche ressemble à une étape d'inversion, sans division.</li>
+  <li>Permuter les utilisateurs permute les tokens : aucun ordre arbitraire n'est appris.</li>
 </ul>
 
-<h3>L'encodeur fréquentiel</h3>
+<h3>Deuxième passe</h3>
+<div class="eq">E = G̃ C₁                          <i>canal effectif : ce que reçoit chaque utilisateur, interférence comprise</i>
+C₂ = C₁ + Δ<sub>φ</sub>(G̃, E, C₁)           <i>Δ<sub>φ</sub> : même bloc, 4 couches, sortie initialisée à zéro</i></div>
 <ul>
-  <li>Il travaille sur toute la bande, dans le domaine des retards (IDFT sur une grille 2× suréchantillonnée). Il filtre chaque retard avec 3 coefficients communs à toutes les antennes, puis revient en fréquence par FFT.</li>
-  <li>Les coefficients sont produits par 2 couches d'attention entre retards à partir des puissances par retard et du SNR. Une fois les coefficients choisis, c'est un filtre de Wiener à bande, adapté aux données.</li>
-  <li>Il estime la <strong>direction</strong> du canal 5 à 7,5 dB mieux que LMMSE. Tout le gain des pilotes vient de lui : avec le même précodeur, LS donne 22,4, LMMSE 24,3, l'encodeur 25,9 (UMi, pilote 10 dB, 20 dB).</li>
-  <li>Une borne « génie » (LMMSE avec la covariance exacte du tirage) montre que la marge restante est faible : 0,03 à 0,4 bps/Hz à 20 dB. Elle ne devient notable qu'à pilote faible et fort SNR (0,5 à 1,0 à pilote 0 dB, 30 dB).</li>
+  <li>La base reste figée ; seule Δ<sub>φ</sub> est entraînée. L'erreur est calculée exactement par un produit, donc une correction juste à 10 % divise l'erreur par 10.</li>
+  <li>Activée au-delà de 20 dB (perte ≤ 0,02 en dessous). Répétée, elle continue de gagner et reste stable.</li>
 </ul>
-
 <h3>Entraînement</h3>
+<div class="eq">L = −E[ R(W<sub>θ</sub>) / R(W<sub>RZF</sub>) ],    SNR ~ U(0, 30) dB,    perte sur le vrai canal</div>
+<p class="sub">Diviser par le débit de RZF équilibre les SNR et les canaux. Encodeur et précodeur sont entraînés de bout en bout ; la deuxième passe ensuite, base figée.</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="retards">
+<h2><span class="n">6</span>Encodeur dans le domaine des retards</h2>
+<div class="cols">
+  <div><h4>Idée</h4><p>Le canal est une somme de quelques trajets : <span class="m">H(f) = Σ<sub>p</sub> a<sub>p</sub> e<sup>−j2πfτ<sub>p</sub></sup></span>. Dans le domaine des retards, son énergie tient dans quelques prises courtes, alors que le bruit se répartit sur toutes. Filtrer par prise revient à débruiter.</p></div>
+  <div><h4>Ce qu'on gagne</h4><p>Direction du canal estimée 5 à 7,5 dB mieux que LMMSE. Avec le même précodeur : LS 22,4, LMMSE 24,3, encodeur 25,9 (UMi, pilote 10 dB, 20 dB).</p></div>
+</div>
+<div class="eq">1. pilotes en peigne      utilisateur k sur les SC k, k+K, …  →  N = F/K = 153 SC, LS : y<sub>k</sub> ∈ ℂ<sup>N×M</sup>
+2. vers les retards      g<sub>k</sub> = D<sup>†</sup> y<sub>k</sub>,  T = 2N = 306 prises (grille 2× suréchantillonnée)
+3. filtre par prise      ĝ<sub>k</sub>[t] = c<sub>−1</sub>[t] g<sub>k</sub>[t−1] + c<sub>0</sub>[t] g<sub>k</sub>[t] + c<sub>+1</sub>[t] g<sub>k</sub>[t+1]    <i>commun aux M antennes</i>
+4. retour en fréquence   Ĥ<sub>k</sub>(f) = DFT(ĝ<sub>k</sub>)[f]  sur les 612 SC
+coefficients c[t]        2 couches d'attention entre prises ; entrée : puissance de chaque prise, SNR</div>
 <ul>
-  <li>Perte : <span class="m">−E[R(W)/R(W<sub>RZF</sub>)]</span>, avec un SNR tiré entre 0 et 30 dB. Diviser par le débit de RZF équilibre les SNR et les canaux.</li>
-  <li>Données : Sionna 3GPP (UMi, UMa, RMa), puissances réelles (contrôle de puissance montant, puissances inégales), M8K4 et M64K8 avec un seul réseau.</li>
-  <li>Depuis les pilotes : encodeur et précodeur entraînés de bout en bout, perte calculée sur le vrai canal.</li>
-  <li>Les sites du labo (St-Catherine, Décarie, Ericsson, lancer de rayons MIMO GenEE) ne servent qu'au test.</li>
+  <li>Un même trajet a le même retard sur toutes les antennes : d'où un filtre commun aux antennes.</li>
+  <li>Une fois c choisi, c'est un filtre de Wiener à bande, adapté aux données. Référence en forme fermée : <span class="m">c₀[t] = max(P[t] − κσ̂², 0) / P[t]</span>.</li>
+  <li>Marge restante, mesurée contre une estimation « génie » (covariance exacte du tirage) : 0,03 à 0,4 bps/Hz à 20 dB. Elle ne devient notable qu'à pilote faible et fort SNR.</li>
 </ul>
+</section>
+
+<!-- ============================================================ -->
+<section id="petit">
+<h2><span class="n">7</span>Pourquoi un transformer si petit</h2>
+<div class="tw"><table>
+<thead><tr><th>St-Catherine, M = 64, K = 4, 32 bits, même protocole</th><th class="num">Paramètres</th><th class="num">Débit</th></tr></thead>
+<tbody>
+<tr><td>Transformer du labo (BitAdapt) tiny</td><td class="num">348 k</td><td class="num">23,04</td></tr>
+<tr><td>Transformer du labo (BitAdapt) medium</td><td class="num">1 827 k</td><td class="num">24,45</td></tr>
+<tr class="ours"><td>Notre transformer par paires</td><td class="num">44 k</td><td class="num">26,99</td></tr>
+<tr><td>WMMSE 300 it.</td><td class="num">—</td><td class="num">26,88</td></tr>
+</tbody></table></div>
+<ol>
+  <li><strong>La structure est donnée, pas apprise.</strong> W = HᴴC est imposé par la sortie ; le réseau n'apprend que C, soit K² nombres, à partir de G (K² entrées au lieu de KM).</li>
+  <li><strong>Les poids sont partagés.</strong> La même fonction s'applique aux 16 paires et à toutes les sous-porteuses (équivariance).</li>
+  <li><strong>Le bon calcul de base.</strong> Le produit sur les utilisateurs est une étape d'inversion ; le réseau n'a pas à la reconstruire.</li>
+</ol>
+<p>Conséquence : peu de paramètres, mais beaucoup de MAC. Chaque poids sert 16 fois par couche, donc <span class="m">MAC ≈ 16 × paramètres</span> (44,6 k × 16 ≈ 717 k). En plus, ~96 k opérations hors MAC (LayerNorm, GELU, rsqrt).</p>
+<div class="tw"><table>
+<thead><tr><th>Coût par SC</th><th class="num">MAC</th><th class="num">Bits</th></tr></thead>
+<tbody>
+<tr><td>RZF (M = 64, K = 4)</td><td class="num">9,0 k</td><td class="num">12-16</td></tr>
+<tr><td>R-WMMSE 30 it.</td><td class="num">42 k</td><td class="num">13-16</td></tr>
+<tr class="ours"><td>Notre précodeur, 2 couches (FPGA)</td><td class="num">143 k</td><td class="num">3-9</td></tr>
+<tr class="ours"><td>Notre précodeur, 8 couches</td><td class="num">717 k</td><td class="num">3-9</td></tr>
+<tr class="ours"><td>v0 complète (encodeur + 8 couches + passe)</td><td class="num">0,88 M / 1,24 M</td><td class="num">2-9</td></tr>
+</tbody></table></div>
+<p>On fait plus de multiplications que R-WMMSE, mais sur beaucoup moins de bits : c'est là que se joue l'énergie (section 11). Le coût croît avec K² (K = 8 : 64 paires, 3,03 M MAC) et presque pas avec M.</p>
 </section>
 
 <!-- ============================================================ -->
 <section id="pas">
-<h2><span class="n">4</span>Pas fréquentiel adaptatif</h2>
-<p class="sub">Calculer le précodeur sur 1 sous-porteuse sur s et interpoler W entre ces ancres. La question est de choisir s.</p>
+<h2><span class="n">8</span>Pas fréquentiel adaptatif</h2>
+<p>On calcule le précodeur sur 1 sous-porteuse sur s (les ancres), puis on interpole W linéairement entre elles. Le pas s est choisi par une règle fixée par nous, pas par le réseau.</p>
+<div class="eq">1. étalement des retards, depuis l'estimation des pilotes Ĥ :
+   ρ(d) = Σ<sub>f,k,m</sub> Ĥ(f) Ĥ*(f+d) / Σ |Ĥ|²,    d = 1..8
+   1 − |ρ(d)|² ≈ (2π d Δf)² τ<sub>rms</sub>²   →   τ<sub>rms</sub> par moindres carrés
+2. bande de cohérence visée :  B<sub>c</sub> = 1 / ( α₀ · τ<sub>rms</sub> · 10<sup>γ·SNR<sub>dB</sub>/10</sup> )
+3. pas :  s = plus grand élément de {1, 3, 6, 12, 24} tel que s·Δf ≤ B<sub>c</sub>
+4. précodeur aux ancres f = 0, s, 2s, … ;  W interpolé entre elles</div>
 <ul>
-  <li><strong>Qui choisit s</strong> : une règle fixée par nous, pas le réseau. Elle a deux paramètres (α₀, γ), réglés une seule fois sur UMi puis appliqués tels quels partout. Ses entrées sont l'étalement des retards τ<sub>rms</sub> (estimé depuis les pilotes) et le SNR.</li>
+  <li><strong>Pourquoi le SNR</strong> : l'erreur d'interpolation agit comme une fuite d'interférence. Plus le SNR monte, plus elle coûte, donc plus le pas doit être fin.</li>
+  <li><strong>Réglage</strong> : (α₀, γ) choisis une seule fois sur UMi. Sur une grille de γ, on prend le plus petit α₀ qui garde une perte moyenne ≤ 0,25 % à 10, 20 et 30 dB, puis on applique la règle telle quelle aux autres jeux. CSI parfait : (6,47 ; 0,50). Chaîne depuis les pilotes : (9,78 ; 0,20), (8,77 ; 0,25), (7,05 ; 0,35) à pilote 0, 10, 20 dB.</li>
 </ul>
-<div class="eq">s · Δf ≤ 1 / ( α₀ · τ<sub>rms</sub> · 10<sup>γ·SNR<sub>dB</sub>/10</sup> )</div>
+<div class="tw"><table>
+<thead><tr><th>Exemple, (α₀, γ) = (6,47 ; 0,50), Δf = 30 kHz</th><th class="num">10 dB</th><th class="num">20 dB</th><th class="num">30 dB</th></tr></thead>
+<tbody>
+<tr><td>UMi, τ<sub>rms</sub> = 108 ns : B<sub>c</sub> → s</td><td class="num">453 kHz → 12</td><td class="num">143 kHz → 3</td><td class="num">45 kHz → 1</td></tr>
+<tr><td>Ericsson, τ<sub>rms</sub> = 12 ns : B<sub>c</sub> → s</td><td class="num">4,1 MHz → 24</td><td class="num">1,3 MHz → 24</td><td class="num">408 kHz → 12</td></tr>
+</tbody></table></div>
 <ul>
-  <li><strong>Pourquoi le SNR</strong> : l'erreur d'interpolation agit comme une fuite d'interférence. Plus le SNR monte, plus elle compte, et plus le pas doit être fin. Une règle sur l'étalement seul perd 1 à 5 % à 30 dB.</li>
-  <li><strong>Résultats</strong> :
-    <ul>
-      <li>en CSI parfait, réglage prudent : calcul moyen divisé par 1,3 par rapport au pas fixe 3, perte ≤ 0,07 bps/Hz. Un réglage à 0,5 % de perte divise par 1,9 ;</li>
-      <li>dans la vraie chaîne depuis les pilotes, une fois la règle recalée : pas moyen de 7 à 9 et calcul divisé par ~2, pour moins de 0,25 % de perte. Un oracle (meilleur pas par tirage) ne ferait que 10 à 20 % mieux.</li>
-    </ul></li>
-  <li><strong>En pratique (5G NR)</strong>, le précodeur est constant sur un groupe de blocs de ressources (PRG de 2 ou 4 RB, soit 24 ou 48 sous-porteuses, ou toute la bande), configuré par la station de base. Notre règle est une version adaptative de ce choix.</li>
-  <li>Ce levier vaut aussi pour RZF et WMMSE : il ne crée pas d'avantage relatif, mais il réduit le coût du système.</li>
-  <li><strong>Constat</strong> : interpoler W perd vite, parce que la partie « exécution » de W (annuler l'interférence sur le canal local) varie beaucoup en fréquence (voir section 5).</li>
+  <li><strong>Résultats</strong> : en CSI parfait, calcul ÷1,3 par rapport au pas fixe 3, pour une perte ≤ 0,07. Dans la chaîne depuis les pilotes : pas moyen de 7 à 9, calcul ÷2, perte &lt; 0,25 %. Un oracle (meilleur pas par tirage) ne ferait que 10 à 20 % mieux.</li>
+  <li><strong>En 5G NR</strong>, le précodeur est constant sur un groupe de 2 ou 4 RB (24 ou 48 SC) ou sur toute la bande, configuré par la station. Notre règle adapte ce choix au canal et au SNR.</li>
+  <li>Ce levier vaut aussi pour RZF et WMMSE : il réduit le coût du système, sans avantage relatif.</li>
 </ul>
-<figure><img src="fig5_pas_adaptatif.png" alt="Débit et calcul : pas fixe 3 contre règle adaptative, par jeu de canaux" loading="lazy"><figcaption><b>Fig. 5</b>Pas fixe 3 contre règle adaptative (étalement + SNR) : calcul par sous-porteuse et débit, par jeu de canaux.</figcaption></figure>
+<figure><img src="fig5_pas_adaptatif.png" alt="Pas fixe 3 contre règle adaptative" loading="lazy"><figcaption><b>Fig. 5</b>Pas fixe 3 contre règle adaptative : calcul par SC et débit, par jeu de canaux.</figcaption></figure>
 </section>
 
 <!-- ============================================================ -->
 <section id="appris">
-<h2><span class="n">5</span>Ce qu'on a appris</h2>
+<h2><span class="n">9</span>Ce qu'on a appris</h2>
 <ol>
-  <li><strong>Le plancher d'interférence est une limite de précision, pas un problème de site.</strong> La fuite <span class="m">Σ<sub>j≠k</sub>|h<sub>k</sub>w<sub>j</sub>|² / |h<sub>k</sub>w<sub>k</sub>|²</span> du réseau sature vers −45 dB quel que soit le canal, alors que celle de WMMSE descend à −61 dB (30 dB) et −79 dB (40 dB). Cela correspond à une erreur relative uniforme de ~0,5 % sur C (fuite ≈ ε²). Elle ne pénalise que lorsque le SINR visé dépasse le plancher, d'où l'échec du fine-tuning.</li>
-  <li><strong>Corriger une solution figée marche ; apprendre la correction de zéro, non.</strong> La deuxième passe abaisse le plancher de 9 dB (−46 → −55 dB). Trois variantes où le retour d'erreur est appris en même temps que le reste échouent : retour intégré entre les blocs, bloc partagé itéré, passe entraînée avec erreur d'estimation.</li>
-  <li><strong>La profondeur aide jusqu'à 12 couches, puis sature.</strong> Entraîner jusqu'à 40 dB abaisse le plancher mais dégrade tout le reste : à capacité fixe, le réseau fait un compromis entre précision et plage de SNR.</li>
-  <li><strong>La largeur du réseau sert la généralisation.</strong> Des réseaux plus étroits (état 8 ou 12 au lieu de 16) perdent peu sur les tirages 3GPP vus, mais 0,2 à 0,9 bps/Hz sur les sites jamais vus. Ni la distillation ni une deuxième passe ne rattrapent cette perte. On ne réduit donc pas la complexité par la largeur.</li>
-  <li><strong>La « décision » est lisse en fréquence, « l'exécution » est locale.</strong> Le réseau suit la structure optimale de Björnson, <span class="m">C = (ΛG + σ²I)⁻¹P<sup>½</sup></span>, à 1-5 % près. Les puissances et régularisations par utilisateur (λ, p) varient lentement (erreur d'interpolation de 3 à 7 % sur 24 SC). Ses états internes, C et W, varient beaucoup plus (15 à 23 %).</li>
-  <li><strong>La variété des scénarios compte peu.</strong> UMa seul, UMi seul ou le mélange 3GPP donnent les mêmes résultats sur les sites (±0,1). Ce qui compte est la couverture des situations, pas le nom du scénario.</li>
-  <li><strong>Une forme imposée serait moins chère, mais on garde la forme libre pour la v0.</strong> Un petit transformer qui prédit (λ, p), suivi d'une inversion Newton–Schulz déroulée, coûte 193 k MAC/SC et dépasse le réseau libre au fort SNR. En revanche, l'inversion demande 13 à 17 bits, comme les classiques, et cette forme fixe la structure. Elle sert de référence et de diagnostic.</li>
-  <li><strong>L'avantage énergétique vient de la précision, pas du nombre d'opérations.</strong> Le réseau tolère 3 à 9 bits ; RZF et WMMSE ont besoin de 12 à 15 bits (voir section 8).</li>
+  <li><strong>Le plancher est une limite de précision, pas un problème de site.</strong> La fuite du réseau sature vers −45 dB sur tous les canaux (WMMSE : −61 dB à 30 dB, −79 dB à 40 dB). Cela correspond à une erreur relative uniforme de ~0,5 % sur C (fuite ≈ ε²), ce qui explique l'échec du fine-tuning.</li>
+  <li><strong>Corriger une solution figée marche ; apprendre la correction de zéro, non.</strong> La deuxième passe abaisse le plancher de 9 dB. Trois variantes où la correction est apprise avec le reste échouent.</li>
+  <li><strong>La profondeur aide jusqu'à 12 couches, puis sature.</strong> Entraîner jusqu'à 40 dB dégrade tout le reste.</li>
+  <li><strong>La largeur sert la généralisation.</strong> Réduire l'état (8 ou 12 au lieu de 16) coûte 0,2 à 0,9 sur les sites jamais vus. Ni la distillation ni une deuxième passe ne rattrapent cette perte.</li>
+  <li><strong>La « décision » est lisse en fréquence, « l'exécution » est locale.</strong> Le réseau suit la forme de Björnson, <span class="m">C = (ΛG + σ²I)⁻¹P<sup>½</sup></span>, à 1-5 % près. (λ, p) varient lentement en fréquence (3-7 % d'erreur d'interpolation sur 24 SC) ; C et W varient beaucoup plus (15-23 %).</li>
+  <li><strong>Une forme imposée (λ, p) + Newton–Schulz est moins chère</strong> (193 k MAC) et meilleure au fort SNR. Mais son inversion demande 13 à 17 bits : on la garde comme référence, la v0 reste libre.</li>
 </ol>
 </section>
 
 <!-- ============================================================ -->
 <section id="resultats">
-<h2><span class="n">6</span>Résultats</h2>
-
-<h3>Zero-shot en CSI parfait (entraîné sur 3GPP seulement)</h3>
+<h2><span class="n">10</span>Résultats</h2>
+<h3>Zero-shot, CSI parfait, 30 dB</h3>
 <div class="tw"><table>
-<thead><tr><th>30 dB, CSI parfait</th><th class="num">base</th><th class="num">+ 2e passe</th><th class="num">2e passe ×4</th><th class="num">WMMSE 300 it.</th></tr></thead>
+<thead><tr><th>Site</th><th class="num">base</th><th class="num">+ 2e passe</th><th class="num">passe ×4</th><th class="num">WMMSE 300</th></tr></thead>
 <tbody>
 <tr><td>St-Catherine</td><td class="num">33,32</td><td class="num">33,69</td><td class="num">—</td><td class="num">33,58</td></tr>
 <tr><td>Décarie</td><td class="num">34,80</td><td class="num">35,28</td><td class="num">—</td><td class="num">35,00</td></tr>
 <tr><td>Ericsson</td><td class="num">35,26</td><td class="num">35,88</td><td class="num">36,14</td><td class="num">36,15</td></tr>
 </tbody></table></div>
-<p>Intervalles de confiance (bootstrap apparié, 95 %) : au-dessus de WMMSE 300 de façon significative seulement à Décarie ; ailleurs, « au niveau de ». Ericsson à 40 dB reste sous WMMSE (−0,6).</p>
-<figure><img src="fig2_zeroshot_fortSNR.png" alt="Débit en zero-shot selon le SNR sur les trois sites" loading="lazy"><figcaption><b>Fig. 2</b>Zero-shot en CSI parfait : base, deuxième passe, passe répétée et WMMSE 300 itérations, sur les trois sites.</figcaption></figure>
-<figure><img src="fig3_plancher.png" alt="Fuite d'interférence médiane selon le SNR" loading="lazy"><figcaption><b>Fig. 3</b>Fuite d'interférence médiane : le réseau de base plafonne vers −45 dB, la deuxième passe descend vers −55 dB, WMMSE continue de baisser.</figcaption></figure>
-<figure><img src="fig7_wmmse_iterations.png" alt="Débit de WMMSE selon le nombre d'itérations" loading="lazy"><figcaption><b>Fig. 7</b>Débit réel de WMMSE selon le nombre d'itérations (M = 8, K = 4, CSI parfait) : en pratique on en fait 5 à 30, il en faut ~100 ou plus pour égaler notre précodeur au fort SNR.</figcaption></figure>
+<p class="sub">Bootstrap apparié (IC 95 %) : significativement au-dessus seulement à Décarie, « au niveau de » ailleurs. Ericsson à 40 dB : −0,6.</p>
+<figure><img src="fig2_zeroshot_fortSNR.png" alt="Zero-shot selon le SNR" loading="lazy"><figcaption><b>Fig. 2</b>Zero-shot en CSI parfait sur les trois sites.</figcaption></figure>
+<figure><img src="fig3_plancher.png" alt="Fuite d'interférence" loading="lazy"><figcaption><b>Fig. 3</b>Fuite médiane : plancher vers −45 dB, −55 dB avec la deuxième passe.</figcaption></figure>
+<figure><img src="fig7_wmmse_iterations.png" alt="WMMSE selon les itérations" loading="lazy"><figcaption><b>Fig. 7</b>Débit de WMMSE selon le nombre d'itérations : il en faut ~100 ou plus pour nous égaler au fort SNR.</figcaption></figure>
 
-<h3>Chaîne complète depuis les pilotes</h3>
+<h3>Chaîne complète depuis les pilotes, 30 dB</h3>
 <div class="tw"><table>
-<thead><tr><th>Pilote 20 dB, 30 dB</th><th class="num">v0</th><th class="num">Wiener + WMMSE</th><th class="num">LMMSE + WMMSE robuste</th></tr></thead>
+<thead><tr><th>Site, pilote</th><th class="num">v0</th><th class="num">Wiener + WMMSE</th><th class="num">LMMSE + WMMSE robuste</th></tr></thead>
 <tbody>
-<tr class="ours"><td>St-Catherine</td><td class="num">31,87</td><td class="num">30,74</td><td class="num">30,03</td></tr>
-<tr class="ours"><td>Décarie</td><td class="num">33,47</td><td class="num">32,32</td><td class="num">31,19</td></tr>
-<tr class="ours"><td>Ericsson</td><td class="num">35,01</td><td class="num">34,65</td><td class="num">32,99</td></tr>
-<tr class="ours"><td>Ericsson, pilote 0 dB</td><td class="num">30,61</td><td class="num">27,54</td><td class="num">21,37</td></tr>
+<tr><td>St-Catherine, 20 dB</td><td class="num">31,87</td><td class="num">30,74</td><td class="num">30,03</td></tr>
+<tr><td>Décarie, 20 dB</td><td class="num">33,47</td><td class="num">32,32</td><td class="num">31,19</td></tr>
+<tr><td>Ericsson, 20 dB</td><td class="num">35,01</td><td class="num">34,65</td><td class="num">32,99</td></tr>
+<tr><td>Ericsson, 0 dB</td><td class="num">30,61</td><td class="num">27,54</td><td class="num">21,37</td></tr>
 </tbody></table></div>
-<p>Écart significatif dans 17 cas sur 18 (3 sites × pilote 0/10/20 dB × 20/30 dB) ; seule exception : Ericsson, pilote 20 dB, 20 dB. Le gain de la deuxième passe est significatif dans les 18 cas.</p>
-<figure><img src="fig1_pilotes_sites.png" alt="Débit selon le SNR depuis les pilotes, trois sites" loading="lazy"><figcaption><b>Fig. 1</b>Chaîne complète depuis les pilotes (M = 8, K = 4) sur les trois sites, contre les chaînes classiques.</figcaption></figure>
-<figure><img src="fig6_lancer_de_rayons.png" alt="Canaux de lancer de rayons depuis les pilotes" loading="lazy"><figcaption><b>Fig. 6</b>Canaux de lancer de rayons du labo, depuis les pilotes : débits absolus.</figcaption></figure>
+<p class="sub">Significatif dans 17 cas sur 18 (seule exception : Ericsson, pilote 20 dB, 20 dB).</p>
+<figure><img src="fig1_pilotes_sites.png" alt="Chaîne depuis les pilotes" loading="lazy"><figcaption><b>Fig. 1</b>Chaîne complète depuis les pilotes, trois sites.</figcaption></figure>
+<figure><img src="fig6_lancer_de_rayons.png" alt="Lancer de rayons" loading="lazy"><figcaption><b>Fig. 6</b>Canaux de lancer de rayons, depuis les pilotes.</figcaption></figure>
 
-<h3>BER avec modulation</h3>
-<p>Modulation adaptative par flux (QPSK à 256-QAM, BER cible 10⁻³, non codé), débit transmis, pilote 10 dB, 30 dB :</p>
+<h3>BER avec modulation (pilote 10 dB, 30 dB, débit transmis)</h3>
 <div class="tw"><table>
-<thead><tr><th>Site</th><th class="num">v0</th><th class="num">Wiener + WMMSE</th><th class="num">LMMSE + WMMSE robuste</th><th class="num">LMMSE + RZF</th></tr></thead>
+<thead><tr><th>Site</th><th class="num">v0</th><th class="num">Wiener + WMMSE</th><th class="num">LMMSE + WMMSE</th><th class="num">LMMSE + RZF</th></tr></thead>
 <tbody>
 <tr><td>UMi</td><td class="num">15,27</td><td class="num">13,44</td><td class="num">13,18</td><td class="num">4,94</td></tr>
 <tr><td>St-Catherine</td><td class="num">21,04</td><td class="num">18,85</td><td class="num">16,32</td><td class="num">8,69</td></tr>
 <tr><td>Décarie</td><td class="num">22,51</td><td class="num">20,25</td><td class="num">17,27</td><td class="num">11,65</td></tr>
 <tr><td>Ericsson</td><td class="num">24,23</td><td class="num">22,20</td><td class="num">18,26</td><td class="num">14,85</td></tr>
 </tbody></table></div>
-<p>RZF reste loin : il garde des SINR à peine au-dessus du seuil QPSK, alors que les précodeurs qui maximisent le débit somme concentrent la puissance et permettent les ordres élevés.</p>
-<figure><img src="fig8_ber.png" alt="Débit transmis avec modulation adaptative" loading="lazy"><figcaption><b>Fig. 8</b>BER avec modulation, chaîne complète depuis les pilotes : débit transmis à BER cible 10⁻³.</figcaption></figure>
-</section>
-
-<!-- ============================================================ -->
-<section id="complexite">
-<h2><span class="n">7</span>Paramètres et opérations</h2>
-<p class="sub">Pourquoi un réseau de 45 k paramètres fait 717 k multiplications par sous-porteuse.</p>
-<div class="tw"><table>
-<thead><tr><th>Bloc (M = 8, K = 4)</th><th class="num">Paramètres</th><th class="num">MAC / SC</th><th>Remarque</th></tr></thead>
-<tbody>
-<tr><td>Encodeur fréquentiel</td><td class="num">27,7 k</td><td class="num">161 k</td><td>Pour toute la bande, ramené par SC (FFT comprises)</td></tr>
-<tr><td>Précodeur, 8 couches</td><td class="num">44,6 k</td><td class="num">717 k</td><td>+ ~96 k opérations hors MAC (LayerNorm, GELU, rsqrt, requantification)</td></tr>
-<tr><td>Deuxième passe, 4 couches</td><td class="num">22,6 k</td><td class="num">363 k</td><td>Seulement au-delà de 20 dB</td></tr>
-<tr class="ours"><td>v0 complète</td><td class="num">94,8 k</td><td class="num">0,88 M / 1,24 M</td><td>≤ 20 dB / au-delà ; le précodeur est divisé par le pas s</td></tr>
-<tr><td>Modèle FPGA (2 couches, état 16)</td><td class="num">8,1 k</td><td class="num">143 k</td><td>Version implantée en HLS</td></tr>
-</tbody></table></div>
-<ul>
-  <li><strong>Les mêmes poids sont appliqués aux 16 tokens</strong> (une paire d'utilisateurs chacun) et à toutes les sous-porteuses. Chaque poids sert donc environ 16 fois par couche : <span class="m">MAC ≈ 16 × paramètres</span> (44,6 k × 16 ≈ 714 k).</li>
-  <li>Répartition : 95 % dans les couches denses appliquées à chaque paire, 4,6 % dans le produit triangulaire, 0,1 % pour G et pour W. Le coût ne dépend presque pas de M (724 k pour M = 64).</li>
-  <li>Il dépend de K² : avec K = 8, il y a 64 paires et 3,03 M MAC, pour les mêmes 44,6 k paramètres.</li>
-  <li><strong>Comparaison honnête</strong> (M = 64, K = 4) : RZF coûte 9,0 k MAC ; R-WMMSE coûte 9,0 k + 1,1 k par itération (42 k à 30 itérations). Notre plus petit réseau (143 k) fait donc 3 à 16× plus de multiplications que R-WMMSE. Mais il les fait sur 3 à 9 bits au lieu de 13 à 16 : c'est là que se joue l'énergie.</li>
-</ul>
+<figure><img src="fig8_ber.png" alt="Débit transmis" loading="lazy"><figcaption><b>Fig. 8</b>Modulation adaptative par flux (QPSK à 256-QAM), BER cible 10⁻³, non codé.</figcaption></figure>
 </section>
 
 <!-- ============================================================ -->
 <section id="energie">
-<h2><span class="n">8</span>Énergie face à RZF et WMMSE</h2>
-
-<h3>La référence WMMSE : R-WMMSE</h3>
-<div class="note">
-<p><strong>Article</strong> : X. Zhao, S. Lu, Q. Shi, Z.-Q. Luo, « Rethinking WMMSE: Can Its Complexity Scale Linearly With the Number of BS Antennas? », <em>IEEE Transactions on Signal Processing</em>, 2023 (arXiv:2205.06225).</p>
-<p><strong>Idée</strong> : le précodeur optimal s'écrit <span class="m">W = HᴴC</span>. En remplaçant W par cette forme, toute l'itération de WMMSE se fait sur la petite matrice C (K×K), avec G = HHᴴ calculée une seule fois. On obtient exactement le même précodeur que WMMSE (écart mesuré ~10⁻⁷), pour un coût par itération indépendant du nombre d'antennes.</p>
-</div>
-<p>Une itération, en canal MISO (notre notation) :</p>
-<div class="eq">1. canal effectif     E = G C                      <i>h<sub>k</sub>w<sub>j</sub> = E<sub>kj</sub>, produit K×K</i>
-2. récepteurs, poids  τ<sub>k</sub> = Σ<sub>j</sub>|E<sub>kj</sub>|² + σ²,  g<sub>k</sub> = E<sub>kk</sub>*/τ<sub>k</sub>,  ω<sub>k</sub> = τ<sub>k</sub>/(τ<sub>k</sub> − |E<sub>kk</sub>|²)
-3. mise à jour        C ← ν (A G + μ I<sub>K</sub>)⁻¹ B      <i>A = diag(ω<sub>k</sub>|g<sub>k</sub>|²), B = diag(ω<sub>k</sub>g<sub>k</sub>*), μ = σ² Σ a<sub>k</sub></i>
-4. puissance          ν tel que tr(CᴴGC) = P
-à la fin              W = HᴴC</div>
-<ul>
-  <li>Coût (M = 64, K = 4) : <span class="m">8 970 + 1 112 × I</span> MAC, plus une inversion 4×4 et quelques réciproques par itération.</li>
-  <li><strong>Autres conventions</strong>, pour situer :
-    <ul>
-      <li>la littérature classique (Pellaco et al., Schynol &amp; Pesavento) compte une inversion M×M par itération : 1,19 M MAC par itération ;</li>
-      <li>l'article SiPS et BitAdapt comptent une inversion M×M par utilisateur et par itération (2,88 M) ; c'est redondant, puisque la matrice est commune aux utilisateurs ;</li>
-      <li>le WMMSE présenté le 25 novembre n'était pas la meilleure forme. R-WMMSE, publiée et la moins chère, est désormais la référence principale.</li>
-    </ul></li>
-</ul>
-
+<h2><span class="n">11</span>Énergie et efficacité énergétique</h2>
 <h3>Ce qu'on calcule</h3>
+<div class="eq">E = Σ<sub>MAC</sub> E<sub>MAC</sub>(b) + accès mémoire,    E<sub>MAC</sub>(b) ∝ (b/16)<sup>β</sup>,  b = max(b<sub>w</sub>, b<sub>a</sub>)      <i>Moons et al. 2017, Energy.py v5 du labo</i>
+EE = débit / énergie par précodeur      [(bps/Hz)/µJ]</div>
 <ul>
-  <li>Énergie de calcul par précodeur (une sous-porteuse), avec le modèle de Moons et al. (2017) du labo (<code>Energy.py</code> v5) : énergie par MAC <span class="m">∝ (b/16)<sup>β</sup></span> avec <span class="m">b = max(b<sub>w</sub>, b<sub>a</sub>)</span>, plus les accès mémoire. C'est un modèle de circuit dédié (ASIC).</li>
-  <li><strong>Nos réseaux</strong> : bits appris par ART, comptés sur b + 1 bits. Le quantificateur LSQ du labo borne les valeurs à ±(2ᵇ − 1) ; l'audit a corrigé une erreur de notre côté, qui comptait b.</li>
-  <li><strong>RZF et WMMSE sur 16 bits</strong>, format courant des implémentations en virgule fixe. Nous avons mesuré que 12 à 15 bits suffisent (perte ≤ 1 %), à condition d'un format soigné : exposant par colonne, équilibrage de Jacobi + LDLᴴ, réciproques par table + Newton. Un exposant unique par échantillon en demande 17 à 19. Avec les bits mesurés, les classiques coûtent ~20-25 % de moins.</li>
-  <li>Non comptés : LayerNorm, GELU et rsqrt chez nous (+0,03 à +0,12 µJ en 8 couches) ; la gestion de l'exposant de bloc chez les classiques (+12 à 25 %).</li>
+  <li>Nos réseaux : bits appris par ART, comptés sur b + 1 bits (convention LSQ du labo).</li>
+  <li>RZF et WMMSE : 16 bits. Nous avons mesuré que 12 à 15 bits suffisent avec un format soigné ; ils coûtent alors 20 à 25 % de moins.</li>
+  <li>Modèle ASIC (circuit dédié). La mesure FPGA est plus bas.</li>
 </ul>
 
-<h3>Résultats (M = 64, K = 4, CSI parfait, classiques sur 16 bits)</h3>
+<h3>Débit, énergie et EE (M = 64, K = 4, CSI parfait, classiques sur 16 bits)</h3>
 <div class="tw"><table>
-<thead><tr><th>St-Catherine (canal difficile)</th><th class="num">Débit</th><th class="num">MAC</th><th class="num">Énergie (µJ)</th></tr></thead>
+<thead><tr><th>Méthode</th><th class="num">St-Cath. débit</th><th class="num">µJ</th><th class="num">EE</th><th class="num">Ericsson débit</th><th class="num">µJ</th><th class="num">EE</th></tr></thead>
 <tbody>
-<tr><td>RZF</td><td class="num">17,03</td><td class="num">9,0 k</td><td class="num">0,016</td></tr>
-<tr><td>R-WMMSE 5 it.</td><td class="num">21,62</td><td class="num">14 k</td><td class="num">0,028</td></tr>
-<tr><td>R-WMMSE 30 it.</td><td class="num">24,41</td><td class="num">42 k</td><td class="num">0,084</td></tr>
-<tr><td>R-WMMSE 100 it.</td><td class="num">25,92</td><td class="num">118 k</td><td class="num">0,243</td></tr>
-<tr><td>R-WMMSE 300 it.</td><td class="num">26,88</td><td class="num">335 k</td><td class="num">0,698</td></tr>
-<tr><td>WMMSE forme classique (M×M), 30 it.</td><td class="num">24,41</td><td class="num">35,6 M</td><td class="num">41,3</td></tr>
-<tr class="ours"><td>Notre précodeur, 2 couches (ART)</td><td class="num">24,07</td><td class="num">143 k</td><td class="num">0,034</td></tr>
-<tr class="ours"><td>Notre précodeur, 8 couches (ART)</td><td class="num">26,61</td><td class="num">738 k</td><td class="num">0,154</td></tr>
+<tr><td>RZF</td><td class="num">17,03</td><td class="num">0,016</td><td class="num">1 051</td><td class="num">33,44</td><td class="num">0,016</td><td class="num">2 064</td></tr>
+<tr><td>R-WMMSE 5 it.</td><td class="num">21,62</td><td class="num">0,028</td><td class="num">786</td><td class="num">35,45</td><td class="num">0,028</td><td class="num">1 289</td></tr>
+<tr><td>R-WMMSE 30 it.</td><td class="num">24,41</td><td class="num">0,084</td><td class="num">290</td><td class="num">37,31</td><td class="num">0,084</td><td class="num">443</td></tr>
+<tr><td>R-WMMSE 100 it.</td><td class="num">25,92</td><td class="num">0,243</td><td class="num">107</td><td class="num">38,67</td><td class="num">0,243</td><td class="num">159</td></tr>
+<tr><td>R-WMMSE 300 it.</td><td class="num">26,88</td><td class="num">0,698</td><td class="num">39</td><td class="num">39,84</td><td class="num">0,698</td><td class="num">57</td></tr>
+<tr class="ours"><td>Nous, 2 couches</td><td class="num">24,07</td><td class="num">0,034</td><td class="num">700</td><td class="num">34,35</td><td class="num">0,041</td><td class="num">838</td></tr>
+<tr class="ours"><td>Nous, 8 couches</td><td class="num">26,61</td><td class="num">0,154</td><td class="num">173</td><td class="num">38,48</td><td class="num">≈ 0,19</td><td class="num">203</td></tr>
 </tbody></table></div>
-<div class="tw"><table>
-<thead><tr><th>Ericsson (canal facile)</th><th class="num">Débit</th><th class="num">Énergie (µJ)</th></tr></thead>
-<tbody>
-<tr><td>RZF</td><td class="num">33,44</td><td class="num">0,016</td></tr>
-<tr><td>R-WMMSE 2 it.</td><td class="num">34,68</td><td class="num">0,021</td></tr>
-<tr><td>R-WMMSE 5 it.</td><td class="num">35,45</td><td class="num">0,028</td></tr>
-<tr><td>R-WMMSE 30 it.</td><td class="num">37,31</td><td class="num">0,084</td></tr>
-<tr><td>R-WMMSE 100 it.</td><td class="num">38,67</td><td class="num">0,243</td></tr>
-<tr class="ours"><td>Notre précodeur, 2 couches</td><td class="num">34,35</td><td class="num">0,041</td></tr>
-<tr class="ours"><td>Notre précodeur, 4 couches</td><td class="num">35,96</td><td class="num">0,078</td></tr>
-<tr class="ours"><td>Notre précodeur, 8 couches</td><td class="num">38,48</td><td class="num">≈ 0,19</td></tr>
-</tbody></table></div>
-<h4>À débit égal</h4>
+<p class="verdict">Sommes-nous moins efficaces que WMMSE ?</p>
 <ul>
-  <li><strong>Face à RZF</strong> : RZF est 2 à 10× moins cher, mais perd 7 à 10 bps/Hz à St-Catherine et 1 à 5 à Ericsson. Battre RZF en complexité n'est pas atteignable ; notre gain est en débit.</li>
-  <li><strong>Face à R-WMMSE, St-Catherine</strong> : environ 2× moins cher en 2 couches (R-WMMSE a besoin de ~24 itérations, ≈ 0,07 µJ) et ~3,4× moins en 8 couches (~220 itérations, ≈ 0,52 µJ). Avec les bits mesurés (13), l'écart se réduit : égalité en 2 couches, 1,4 à 2× en 8 couches.</li>
-  <li><strong>Face à R-WMMSE, Ericsson</strong> : R-WMMSE converge en peu d'itérations et domine nos petits modèles (2× moins cher). En 8 couches, c'est l'égalité.</li>
-  <li><strong>Massif (M = 64, K = 8, UMi)</strong> : R-WMMSE converge très lentement. Il lui faut ~2 000 itérations pour égaler notre débit à 20 dB (40,61 contre 40,62), soit ~24 µJ, contre 1,29 µJ pour notre précodeur (non quantifié par ART, 8 bits supposés) : <strong>~18× moins</strong>. À 30 dB, R-WMMSE n'atteint jamais notre débit (59,85 à 2 000 itérations contre 60,67).</li>
-  <li><strong>Face à la forme classique de WMMSE</strong> (une inversion M×M par itération) : 40 à 1 600× moins cher.</li>
-  <li><strong>v0 complète quantifiée</strong> (encodeur compris, ART, b + 1 bits) : 0,151 µJ par sous-porteuse jusqu'à 20 dB, 0,178 µJ au-delà. La perte de quantification est de 0,1 à 0,5 bps/Hz à 20 dB.</li>
-  <li><strong>À l'échelle du système</strong>, si le précodeur est recalculé une fois par créneau, son énergie devient négligeable devant la puissance émise dès quelques watts. Les bits par joule sont alors dictés par le débit.</li>
+  <li><strong>En EE brute, oui face à RZF et à WMMSE 2-5 itérations</strong> : ils font très peu de calcul. Mais leur débit est bien plus bas (−7 et −2,5 bps/Hz à St-Catherine).</li>
+  <li><strong>À débit égal, non.</strong> À St-Catherine, R-WMMSE a besoin de ~24 itérations pour égaler notre 2 couches (EE 340 contre 700, ×2,1) et de ~220 pour notre 8 couches (EE 52 contre 173, ×3,4). Avec les bits mesurés (13), c'est ×1 et ×1,4-2.</li>
+  <li><strong>À Ericsson, égalité en 8 couches</strong> (~85 itérations, EE 184 contre 203). Nos petits modèles y sont dominés : R-WMMSE atteint 34-36 bps/Hz en 1 à 8 itérations.</li>
 </ul>
-<figure><img src="fig4_energie.png" alt="Débit en fonction de l'énergie de calcul, St-Catherine et Ericsson" loading="lazy"><figcaption><b>Fig. 4</b>Débit en fonction de l'énergie de calcul (modèle de Moons, échelle log). R-WMMSE est tracé sur 16 bits (pointillé) et aux bits mesurés (trait plein) ; nos modèles sont en bleu ; la forme classique de WMMSE est en gris.</figcaption></figure>
+
+<h3>Comment lire Ericsson et le massif</h3>
+<div class="cols">
+  <div><h4>Ericsson : canal facile</h4><p>Peu de trajets (τ<sub>rms</sub> ≈ 12 ns), utilisateurs bien séparés, SINR élevé. Les premières itérations de WMMSE font l'essentiel du travail, et elles coûtent très peu. Notre réseau a un coût fixe, qui ne profite pas de cette facilité. C'est aussi là que notre plancher de précision pèse le plus (SINR le plus haut).</p></div>
+  <div><h4>Massif (M = 64, K = 8) : canal difficile</h4><p>Avec 8 utilisateurs de puissances très inégales, WMMSE converge très lentement : ~2 000 itérations pour égaler notre débit à 20 dB, et jamais à 30 dB (59,85 contre 60,67). Chaque itération coûte aussi plus cher (inversion 8×8). Notre coût reste fixe (8 couches) et ne dépend pas de la vitesse de convergence.</p></div>
+</div>
+<p><strong>Règle générale</strong> : notre avantage apparaît quand WMMSE a besoin de beaucoup d'itérations, c'est-à-dire sur canal difficile, au fort débit, avec beaucoup d'utilisateurs.</p>
+<div class="tw"><table>
+<thead><tr><th>Massif, UMi, 20 dB</th><th class="num">Débit</th><th class="num">µJ</th><th class="num">EE</th></tr></thead>
+<tbody>
+<tr><td>RZF</td><td class="num">24,50</td><td class="num">0,052</td><td class="num">471</td></tr>
+<tr><td>R-WMMSE 300 it.</td><td class="num">39,84</td><td class="num">3,58</td><td class="num">11</td></tr>
+<tr><td>R-WMMSE 2 000 it.</td><td class="num">40,61</td><td class="num">≈ 24</td><td class="num">1,7</td></tr>
+<tr class="ours"><td>Nous (8 bits supposés, non quantifié par ART)</td><td class="num">40,62</td><td class="num">1,29</td><td class="num">31</td></tr>
+</tbody></table></div>
+<p class="sub">À débit égal : ~18× moins d'énergie que R-WMMSE.</p>
+
+<h3>À l'échelle du système</h3>
+<ul>
+  <li>EE totale = bits / (énergie rayonnée + calcul). Avec un précodeur recalculé une fois par créneau, notre surcoût de calcul face à RZF est compensé par le gain de débit dès 1,0-1,6 W rayonnés (St-Catherine), ou 3,4-6,8 W (Ericsson).</li>
+  <li>Une macro-cellule rayonne 20 à 40 W : à ce niveau, l'EE est dictée par le débit.</li>
+</ul>
+<figure><img src="fig4_energie.png" alt="Débit en fonction de l'énergie" loading="lazy"><figcaption><b>Fig. 4</b>Débit en fonction de l'énergie de calcul. R-WMMSE sur 16 bits (pointillé) et aux bits mesurés (trait plein) ; nos modèles en bleu.</figcaption></figure>
 </section>
 
 <!-- ============================================================ -->
 <section id="fpga">
-<h2><span class="n">9</span>FPGA</h2>
-<p class="sub">Alveo U280, Vitis HLS 2022.2, Vivado. Modèle implanté : précodeur 2 couches quantifié, St-Catherine, M = 64, K = 4.</p>
+<h2><span class="n">12</span>FPGA</h2>
+<p class="sub">Alveo U280, Vitis HLS 2022.2, Vivado. Précodeur 2 couches quantifié, St-Catherine, M = 64, K = 4.</p>
 
 <h3>Adapter ART au FPGA</h3>
-<p><strong>Pourquoi il faut l'adapter.</strong> ART minimisait un modèle d'énergie de circuit dédié, qui pénalise <span class="m">max(b<sub>w</sub>, b<sub>a</sub>)</span>. Sur FPGA, avec des poids figés, une multiplication poids × activation devient un petit arbre d'additions en LUT, dont le coût croît comme <span class="m">b<sub>w</sub> × b<sub>a</sub></span>. Au-delà de 4 bits de poids, l'outil commence à utiliser des DSP de façon irrégulière. Les deux modèles s'accordent sur le meilleur point, mais classent les autres différemment (corrélation de rang 0,47) : le modèle ASIC sous-estime le coût des bits de poids et surestime celui des bits d'activation.</p>
-<p><strong>Comment on l'a fait.</strong></p>
-<ol>
-  <li>68 synthèses HLS d'une couche dense 16×16 déroulée, pour b<sub>w</sub> ∈ {1, 2, 3, 4, 6, 8} et b<sub>a</sub> ∈ {2, 3, 4, 6, 8}, poids constants (cas du déploiement) ou variables.</li>
-  <li>Ajustement d'un coût en LUT par MAC (aucun DSP tant que b<sub>w</sub> ≤ 4) :
-<div class="eq">LUT/MAC ≈ 0,80·b<sub>w</sub>·b<sub>a</sub> − 1,76·b<sub>a</sub> + 11,6     (b<sub>w</sub> = 2 à 4)
-LUT/MAC ≈ 0,36·b<sub>a</sub> + 3,9                   (b<sub>w</sub> = 1)</div></li>
-  <li>Ce coût, dérivable, remplace l'énergie dans la perte d'ART : <span class="m">−R/R<sub>réf</sub> + λ · Coût<sub>FPGA</sub>(b)/Coût<sub>réf</sub></span>, avec la contrainte b<sub>w</sub> ≤ 4 (régime sans DSP). Un premier essai sans cette contrainte rendait les poids de plus de 4 bits gratuits : tous passaient à 8 bits.</li>
-</ol>
-<div class="tw"><table>
-<thead><tr><th>Objectif ART (2 couches)</th><th class="num">Débit</th><th>Poids</th><th>Activations</th><th class="num">Coût (LUT-éq.)</th></tr></thead>
-<tbody>
-<tr><td>Énergie ASIC, λ = 5 (référence)</td><td class="num">24,07</td><td>2 à 8 bits</td><td>—</td><td class="num">—</td></tr>
-<tr class="ours"><td>FPGA, λ = 0,3 (retenu)</td><td class="num">24,56</td><td>2-3 bits</td><td>4-8 bits</td><td class="num">181 k</td></tr>
-<tr><td>FPGA, λ = 1</td><td class="num">23,21</td><td>1-2 bits</td><td>3-8 bits</td><td class="num">125 k</td></tr>
-<tr><td>FPGA, λ = 5</td><td class="num">21,74</td><td>1 bit</td><td>3-6 bits</td><td class="num">37 k</td></tr>
-</tbody></table></div>
-<p>L'objectif FPGA pousse les poids vers 1 à 3 bits et garde des activations plus larges, à l'inverse du modèle ASIC. À λ = 0,3, le débit est même meilleur qu'avec l'objectif énergie.</p>
-<div class="note warn">
-<p><strong>Ce qui manque au coût FPGA, appris en implantant.</strong> Dans l'architecture repliée, les LUT ne vont plus surtout aux poids, mais au stockage des activations : registres de tokens et FIFO, environ 1 LUT par bit stocké. C'est le « coût par activation » noté le 25 novembre. Le confirmer a été simple : quantifier les activations dès leur production (de 18-19 bits à b + 1 bits) a retiré 14 % des LUT. Prochaine version du coût : MAC × LUT(b<sub>w</sub>, b<sub>a</sub>) + bits d'activation stockés, plus G, W, le produit triangulaire et la LayerNorm.</p>
+<div class="cols">
+  <div><h4>Pourquoi</h4><p>Le modèle ASIC pénalise max(b<sub>w</sub>, b<sub>a</sub>). Sur FPGA, avec des poids figés, un produit poids × activation devient un arbre d'additions en LUT : son coût croît comme b<sub>w</sub>·b<sub>a</sub>. Au-delà de 4 bits de poids, l'outil prend des DSP de façon irrégulière. Les deux modèles classent les configurations différemment (corrélation de rang 0,47).</p></div>
+  <div><h4>Comment</h4><p>68 synthèses d'une couche dense 16×16 (b<sub>w</sub> de 1 à 8, b<sub>a</sub> de 2 à 8), ajustement d'un coût LUT/MAC, utilisé dans la perte d'ART à la place de l'énergie, avec b<sub>w</sub> ≤ 4 (zone sans DSP).</p></div>
 </div>
+<div class="eq">LUT/MAC ≈ 0,80·b<sub>w</sub>·b<sub>a</sub> − 1,76·b<sub>a</sub> + 11,6   (b<sub>w</sub> = 2..4),      0,36·b<sub>a</sub> + 3,9   (b<sub>w</sub> = 1)
+L<sub>ART</sub> = −R/R<sub>réf</sub> + λ · Coût<sub>FPGA</sub>(b) / Coût<sub>réf</sub></div>
+<div class="tw"><table>
+<thead><tr><th>Objectif ART</th><th class="num">Débit</th><th>Poids</th><th>Activations</th></tr></thead>
+<tbody>
+<tr><td>Énergie ASIC (référence)</td><td class="num">24,07</td><td>2-8 bits</td><td>—</td></tr>
+<tr class="ours"><td>FPGA, λ = 0,3 (retenu)</td><td class="num">24,56</td><td>2-3 bits</td><td>4-8 bits</td></tr>
+<tr><td>FPGA, λ = 1</td><td class="num">23,21</td><td>1-2 bits</td><td>3-8 bits</td></tr>
+<tr><td>FPGA, λ = 5</td><td class="num">21,74</td><td>1 bit</td><td>3-6 bits</td></tr>
+</tbody></table></div>
+<div class="note warn"><p><strong>Ce qui manque au coût FPGA</strong> : dans l'architecture repliée, les LUT vont surtout au stockage des activations (registres de tokens, FIFO : ~1 LUT par bit stocké), pas aux poids. Quantifier les activations dès leur production (de 18-19 bits à b + 1) retire 14 % des LUT. Le prochain coût ajoutera ces bits stockés, ainsi que G, W et le produit triangulaire.</p></div>
 
 <h3>Chaîne d'implantation</h3>
 <ol>
-  <li>Modèle PyTorch quantifié → <strong>référence entière</strong> : échelles entières × 2⁻ᵏ (16 bits), aucune division. Le 1/√x est calculé par table de 193 valeurs + un tour de Newton (perte 0,004 bps/Hz) ; GELU et log₂ par tables interpolées.</li>
-  <li>Générateur C++ HLS (une classe par bloc du réseau), bit à bit identique à la référence entière.</li>
-  <li>Simulation C, synthèse, <strong>cosimulation RTL</strong> sur 1 024 sous-porteuses, placement-routage Vivado, puissance avec l'activité réelle de la simulation (SAIF).</li>
-  <li>La cosimulation a révélé deux bogues de Vitis HLS 2022.2 (lecture de tables partitionnées, profondeur de FIFO), contournés dans le générateur.</li>
+  <li>Référence entière : échelles entières × 2⁻ᵏ, aucune division. 1/√x par table de 193 valeurs + un tour de Newton (perte 0,004 bps/Hz) ; GELU et log₂ par tables.</li>
+  <li>Générateur C++ HLS, bit à bit identique à la référence entière.</li>
+  <li>Cosimulation RTL (1 024 SC), placement-routage, puissance avec l'activité de simulation (SAIF). La cosimulation a révélé deux bogues de Vitis 2022.2, contournés dans le générateur.</li>
 </ol>
 
 <h3>Dérouler, replier, dupliquer</h3>
 <div class="tw"><table>
-<thead><tr><th>Architecture</th><th>Principe</th><th class="num">64 SC</th><th>Ressources</th><th class="num">Instances U280</th><th>État</th></tr></thead>
+<thead><tr><th>Architecture</th><th class="num">64 SC</th><th>Ressources</th><th class="num">Instances</th><th>État</th></tr></thead>
 <tbody>
-<tr><td>Couche par couche</td><td>Un seul bloc de calcul, ressources minimales</td><td class="num">1,06 M cycles</td><td>90 k LUT, 364 DSP</td><td class="num">14</td><td>Synthèse</td></tr>
-<tr><td>Déroulée et pipelinée</td><td>Pipeline de 13 processus, couches denses déroulées à poids constants, les sous-porteuses s'enchaînent sans vider le pipeline</td><td class="num">1 127 cycles</td><td>~280 k LUT, ~1 800 DSP (estimation HLS)</td><td class="num">4</td><td>Cosim OK, routage en attente</td></tr>
-<tr class="ours"><td>Repliée (S = 8)</td><td>Même pipeline, chaque étage traite un token en 8 cycles : matériel divisé par ~8</td><td class="num">8 441 cycles</td><td>64 k LUT, 422 DSP (routé)</td><td class="num">~15</td><td>Routée 292 MHz, cosim, puissance</td></tr>
-<tr><td>Déroulage complet</td><td>Une sous-porteuse par cycle</td><td class="num">—</td><td>~16× les LUT de la déroulée</td><td class="num">0</td><td>Impossible</td></tr>
+<tr><td>Couche par couche</td><td class="num">1,06 M cycles</td><td>90 k LUT, 364 DSP</td><td class="num">14</td><td>Synthèse</td></tr>
+<tr><td>Déroulée, pipeline de 13 processus</td><td class="num">1 127 cycles</td><td>~280 k LUT, ~1 800 DSP (est.)</td><td class="num">4</td><td>Cosim OK, routage en attente</td></tr>
+<tr class="ours"><td>Repliée S = 8 (un token en 8 cycles)</td><td class="num">8 441 cycles</td><td>64 k LUT, 422 DSP (routé)</td><td class="num">~15</td><td>Routée, 292 MHz</td></tr>
+<tr><td>Déroulage complet (1 SC/cycle)</td><td class="num">—</td><td>~16× la déroulée</td><td class="num">0</td><td>Impossible</td></tr>
 </tbody></table></div>
 <ul>
-  <li><strong>Budget 5G</strong> (100 MHz à 30 kHz) : 3 276 sous-porteuses par créneau de 0,5 ms, ou 1 092 avec le pas 3.</li>
-  <li><strong>Repliée</strong> : une instance calcule 1 092 précodeurs par créneau (≈ 490 µs à 292 MHz), soit un tiers de bande si on calcule chaque sous-porteuse. Une quinzaine d'instances tiennent sur la carte (~5 bandes de 100 MHz).</li>
-  <li><strong>Déroulée</strong> : 64 SC en ~4 µs, la plus rapide par instance (7,5× la repliée). Par carte entière, elle reste 2 à 4× meilleure en sous-porteuses par seconde (selon que l'on prend l'estimation HLS ou le routage à venir), car les coûts fixes (1/√x, FIFO, contrôle) ne se replient pas.</li>
-  <li><strong>8 couches</strong> : en déroulée, il faudrait 1,28 M LUT (98 % de la carte), ce qui ne tient pas. La version repliée est en synthèse (estimation 0,6 à 1,1 M LUT).</li>
+  <li><strong>Repliée</strong> : 1 092 précodeurs par créneau de 0,5 ms, soit un tiers d'une bande de 100 MHz (ou la bande entière au pas 3). La carte tient ~5 bandes.</li>
+  <li><strong>Déroulée</strong> : 64 SC en ~4 µs, la plus rapide par instance. 8 couches déroulées : 1,28 M LUT, ne tient pas. La version 8 couches repliée est en synthèse.</li>
 </ul>
 
-<h3>Comparaison équitable sur FPGA</h3>
-<p>RZF et R-WMMSE sont implantés avec le même outil, sur la même carte : virgule flottante par bloc sur 13 bits (≤ 0,1 bps/Hz de perte), équilibrage de Jacobi + LDLᴴ, réciproques par table + Newton, aucune division. Comme pour notre précodeur : cosimulation RTL, placement-routage à 3,4 ns, puissance SAIF. Énergie = puissance dynamique × temps de calcul de 64 SC / 64.</p>
+<h3>Comparaison équitable : RZF et WMMSE implantés avec le même outil</h3>
+<p class="sub">Virgule flottante par bloc sur 13 bits, Jacobi + LDLᴴ, aucune division ; cosimulation, routage, puissance SAIF. Énergie = puissance dynamique × temps de 64 SC / 64.</p>
 <div class="tw"><table>
-<thead><tr><th>St-Catherine, M = 64, K = 4</th><th class="num">Débit</th><th class="num">LUT</th><th class="num">DSP</th><th class="num">Fmax</th><th class="num">64 SC</th><th class="num">P dyn.</th><th class="num">Énergie / précodeur</th></tr></thead>
+<thead><tr><th>St-Catherine</th><th class="num">Débit</th><th class="num">LUT</th><th class="num">Fmax</th><th class="num">64 SC</th><th class="num">P dyn.</th><th class="num">µJ</th><th class="num">EE</th></tr></thead>
 <tbody>
-<tr><td>RZF</td><td class="num">16,96</td><td class="num">66 k</td><td class="num">290</td><td class="num">295 MHz</td><td class="num">27,8 µs</td><td class="num">1,35 W</td><td class="num">0,59 µJ</td></tr>
-<tr><td>WMMSE 5 it.</td><td class="num">21,6</td><td class="num">96 k</td><td class="num">410</td><td class="num">263 MHz</td><td class="num">31,2 µs</td><td class="num">2,58 W</td><td class="num">1,12 µJ</td></tr>
-<tr><td>WMMSE 30 it.</td><td class="num">24,4</td><td class="num">96 k</td><td class="num">410</td><td class="num">263 MHz</td><td class="num">70,4 µs</td><td class="num">3,90 W</td><td class="num">3,84 µJ</td></tr>
-<tr><td>WMMSE 35 it. (notre débit)</td><td class="num">24,6</td><td class="num">96 k</td><td class="num">410</td><td class="num">263 MHz</td><td class="num">≈ 80 µs</td><td class="num">3,90 W</td><td class="num">4,37 µJ</td></tr>
-<tr><td>WMMSE 220 it. (débit du 8 couches)</td><td class="num">26,6</td><td class="num">96 k</td><td class="num">410</td><td class="num">263 MHz</td><td class="num">≈ 440 µs</td><td class="num">3,90 W</td><td class="num">24,0 µJ</td></tr>
-<tr class="ours"><td>Notre précodeur, repliée S = 8</td><td class="num">24,56</td><td class="num">64 k</td><td class="num">422</td><td class="num">292 MHz</td><td class="num">28,9 µs</td><td class="num">4,25 W</td><td class="num">1,92 µJ</td></tr>
+<tr><td>RZF</td><td class="num">16,96</td><td class="num">66 k</td><td class="num">295 MHz</td><td class="num">27,8 µs</td><td class="num">1,35 W</td><td class="num">0,59</td><td class="num">28,7</td></tr>
+<tr><td>WMMSE 5 it.</td><td class="num">21,6</td><td class="num">96 k</td><td class="num">263 MHz</td><td class="num">31,2 µs</td><td class="num">2,58 W</td><td class="num">1,12</td><td class="num">19,3</td></tr>
+<tr><td>WMMSE 30 it.</td><td class="num">24,4</td><td class="num">96 k</td><td class="num">263 MHz</td><td class="num">70,4 µs</td><td class="num">3,90 W</td><td class="num">3,84</td><td class="num">6,4</td></tr>
+<tr><td>WMMSE 35 it. (notre débit)</td><td class="num">24,6</td><td class="num">96 k</td><td class="num">263 MHz</td><td class="num">≈ 80 µs</td><td class="num">3,90 W</td><td class="num">4,37</td><td class="num">5,6</td></tr>
+<tr><td>WMMSE 220 it.</td><td class="num">26,6</td><td class="num">96 k</td><td class="num">263 MHz</td><td class="num">≈ 440 µs</td><td class="num">3,90 W</td><td class="num">24,0</td><td class="num">1,1</td></tr>
+<tr class="ours"><td>Nous, repliée S = 8</td><td class="num">24,56</td><td class="num">64 k</td><td class="num">292 MHz</td><td class="num">28,9 µs</td><td class="num">4,25 W</td><td class="num">1,92</td><td class="num">12,8</td></tr>
 </tbody></table></div>
 <ul>
-  <li><strong>À débit égal, notre précodeur consomme ~2× moins d'énergie que WMMSE</strong> (1,92 contre 3,8-4,4 µJ) et va 2,5 à 2,9× plus vite par instance.</li>
-  <li><strong>RZF reste ~3× moins cher</strong>, pour 7,6 bps/Hz de moins. WMMSE 5 itérations coûte un peu plus de la moitié de notre énergie, pour 3 bps/Hz de moins.</li>
-  <li>Le rapport face à WMMSE (~2×) est le même qu'avec le modèle ASIC. Les valeurs absolues diffèrent (1,92 µJ sur FPGA contre ~0,03 µJ dans le modèle), parce que le FPGA ajoute le routage, la logique en LUT et l'arbre d'horloge.</li>
-  <li><strong>Optimisation faite en autonomie</strong> : quantifier les activations à la sortie de la couche qui les produit, et non à l'entrée de la suivante. Le résultat est bit à bit identique, avec 14 % de LUT et 7 % de puissance en moins (2,05 → 1,92 µJ) ; la fréquence passe de 300 à 292 MHz.</li>
+  <li><strong>À débit égal : EE ×2,3 face à WMMSE</strong> (12,8 contre 5,6), 2,5 à 2,9× plus rapide par instance. Même conclusion qu'avec le modèle ASIC.</li>
+  <li>En EE brute, RZF (28,7) et WMMSE 5 itérations (19,3) restent devant, avec 7,6 et 3 bps/Hz de moins.</li>
+  <li>Optimisation faite en autonomie : quantifier les activations à la sortie de la couche qui les produit. Bit à bit identique, −14 % de LUT, −7 % de puissance (2,05 → 1,92 µJ).</li>
 </ul>
-<div class="note warn">
-<p><strong>Réserves</strong> : l'activité SAIF ne couvre que 40 à 59 % des connexions (le reste à taux par défaut) ; WMMSE n'atteint que 263 MHz ; les cycles à 35 et 220 itérations sont extrapolés (512 cycles par itération, par construction) ; canal parfait, une sous-porteuse à la fois ; la v0 complète (encodeur + 8 couches + deuxième passe) n'est pas encore en matériel.</p>
-</div>
+<div class="note warn"><p><strong>Réserves</strong> : SAIF couvre 40 à 59 % des connexions ; WMMSE à 263 MHz seulement ; cycles à 35 et 220 itérations extrapolés ; canal parfait ; la v0 complète n'est pas encore en matériel.</p></div>
 </section>
 
 <!-- ============================================================ -->
 <section id="limites">
-<h2><span class="n">10</span>Limites et suite</h2>
-<h3>Limites, à dire nous-mêmes</h3>
-<ul>
-  <li>Battre RZF en complexité n'est pas atteint. La comparaison d'énergie du 25 novembre est corrigée (forme R-WMMSE, bits b + 1).</li>
-  <li>Une seule graine pour la base. La deuxième passe a 2 graines (écart ≤ 0,05), et les affirmations principales ont des intervalles de confiance.</li>
-  <li>Ericsson à 40 dB en CSI parfait reste sous WMMSE convergé (−0,6).</li>
-  <li>Énergie mesurée en CSI parfait, une sous-porteuse à la fois ; le modèle massif n'est pas quantifié par ART.</li>
-  <li>Sur RMa, la borne génie n'en est pas une (la v0 la dépasse) : résultat non interprétable.</li>
-  <li>Convention d'angles des sites du labo (MIMO GenEE) à confirmer avec Jerome. Les conclusions n'en dépendent pas.</li>
-</ul>
-<h3>Suite proposée</h3>
-<ul>
-  <li>Routage de la version déroulée et de la version 8 couches repliée (en cours sur srvgrm07).</li>
-  <li>La v0 complète sur FPGA (encodeur + deuxième passe).</li>
-  <li>Coût ART orienté FPGA, avec le stockage des activations.</li>
-  <li>Contrainte de puissance par antenne : l'optimum sort alors de la forme W = HᴴC, ce qui demandera une tête par antenne ou une projection pendant l'entraînement.</li>
-  <li>Contrôle de débit par utilisateur sur toute la bande (suite d'Emery et al.) : la structure (λ, p) reste optimale pour tout point du front de Pareto.</li>
-</ul>
+<h2><span class="n">13</span>Limites et suite</h2>
+<div class="cols">
+  <div><h4>Limites</h4><ul>
+    <li>RZF non battu en complexité.</li>
+    <li>Une graine pour la base (2 pour la passe, écart ≤ 0,05).</li>
+    <li>Ericsson à 40 dB : −0,6 sous WMMSE.</li>
+    <li>Énergie en CSI parfait ; massif non quantifié par ART.</li>
+    <li>Borne génie non valable sur RMa.</li>
+  </ul></div>
+  <div><h4>Suite</h4><ul>
+    <li>Routage de la déroulée et de la 8 couches repliée (en cours).</li>
+    <li>v0 complète sur FPGA.</li>
+    <li>Coût ART avec le stockage des activations.</li>
+    <li>Contrainte de puissance par antenne.</li>
+    <li>Contrôle de débit par utilisateur (suite d'Emery et al.).</li>
+  </ul></div>
+</div>
 </section>
 </main>
 </div>
