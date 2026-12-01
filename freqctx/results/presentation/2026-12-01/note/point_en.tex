@@ -286,15 +286,15 @@ FPGA, $\lambda=5$ & 21.74 & 1 bit & 3--6 bits\\
 \begin{center}\small
 \resizebox{\linewidth}{!}{\begin{tabular}{@{}llcrrrcl@{}}
 \toprule
-Architecture & Principle & bps/Hz & 64 SC (cycles) & SC per slot & LUT & Inst./card & Status\\
+Architecture & Principle & bps/Hz & 64 SC (cycles) & SC per slot & LUT / DSP (\% card) & Inst./card & Status\\
 \midrule
-Layer by layer & one block reused & 24.1 & 1.06\,M & $\approx8$ & 90\,k (7\%) & 14 & synthesis\\
-Unrolled, pipelined & a chain of 12 stages & 24.56 & 1\,127 & $\approx8\,500$ & $\approx280$\,k (21\%) & 4 & co-sim OK, routing running\\
-\ours{Folded, 2 layers} & 23 stages, 8 cycles per token & 24.56 & 8\,441 & \ours{1\,106} & \ours{64\,k (4.9\%)} & \ours{$\approx15$} & \ours{routed, 292\,MHz}\\
-Folded, 8 layers & same & 26.6 & 8\,991 & $\approx1\,200$ & 703\,k (54\%, est.) & 1 & synthesis\\
+Layer by layer & one block reused & 24.1 & 1.06\,M & $\approx8$ & 90\,k (7\%) / 364 (4\%) & 14 & synthesis\\
+Unrolled, pipelined & a chain of 12 stages & 24.56 & 1\,127 & $\approx8\,500$ & $\approx280$\,k (21\%) / 1\,788 (20\%) & 4 & co-sim OK, routing running\\
+\ours{Folded, 2 layers} & 23 stages, 8 cycles per token & 24.56 & 8\,441 & \ours{1\,106} & \ours{64\,k (4.9\%) / 422 (4.7\%)} & \ours{$\approx15$} & \ours{routed, 292\,MHz}\\
+Folded, 8 layers & same & 26.6 & 8\,991 & $\approx1\,200$ & 703\,k (54\%) / 962 (11\%), est. & 1 & synthesis\\
 \bottomrule
 \end{tabular}}
-\par\smallskip\footnotesize Need: 100\,MHz at 30\,kHz = 3\,276 SC; 0.5\,ms slot; with step 3, 1\,092 precoders per slot. Folded: 8 cycles per token instead of 1 (8$\times$ less hardware). \%: share of the U280 LUTs (1.30\,M). SC per slot for one instance, at 292\,MHz (routed) or at the estimated clock.
+\par\smallskip\footnotesize Need: 100\,MHz at 30\,kHz = 3\,276 SC; 0.5\,ms slot; with step 3, 1\,092 precoders per slot. Folded: 8 cycles per token instead of 1 (8$\times$ less hardware). \\%: share of the U280 (1.30\,M LUT, 9\,024 DSP). SC per slot for one instance, at 292\,MHz (routed) or at the estimated clock.
 
 \end{center}
 \textbf{Steps} (2 layers; cycles per batch of 64 SC; LUT from synthesis estimates unless ``routed'')
@@ -352,8 +352,8 @@ Unrolled & a chain of 12 stages, continuous flow & 1\,341 & 2\,147 & 299\,k\\
 \toprule
 Batch of 64 SC & unit processed in one go; 17 batches per slot cover the need\\
 Streaming & subcarriers enter one after another; all stages of the chain work at the same time\\
-Unrolled & one multiplier per product: one token per cycle and per stage\\
-Folded by $S$ & $1/S$ of the multipliers, each reused $S$ times: $S$ cycles per token\\
+Unrolled & one multiplier per product: $35\to32$ layer = 1\,120 multipliers, one token per cycle\\
+Folded by $S$ & $1/S$ of the multipliers, each reused $S$ times (different weight each cycle): 140 multipliers, 8 cycles per token, same result\\
 Weights & constants on 2-3 bits: wired into the adders (unrolled) or in an $S$-entry ROM in LUT (folded)\\
 Activations & move from one stage to the next through FIFOs; a folded stage holds the token $S$ cycles in registers ($\approx1$ LUT per bit)\\
 Producer-side quantisation & the producing stage already rounds to the next stage's bits: token from 665 to $\approx200$ bits, same result\\
@@ -372,7 +372,8 @@ Scheduling & one precoder at a time & subcarriers streamed\\
 Weights & BRAM, up to 8 bits, products on DSP & fixed, 2-3 bits, products in LUT\\
 Activations & two alternating buffers & FIFOs between stages, producer-side quantised\\
 Clock & 100\,MHz & 292\,MHz\\
-Result & 52.9\,\textmu s per precoder, 2\,358 DSP, 200\,k LUT & \ours{0.45\,\textmu s per SC, 422 DSP, 64\,k LUT}\\
+Result & 52.9\,\textmu s per precoder & \ours{0.45\,\textmu s per SC}\\
+Resources & 200\,k LUT (15\%), 2\,358 DSP (26\%) & \ours{64\,k LUT (4.9\%), 422 DSP (4.7\%)}\\
 \bottomrule
 \end{tabular}
 \end{center}

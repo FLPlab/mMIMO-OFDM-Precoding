@@ -288,15 +288,15 @@ FPGA, $\lambda=5$ & 21,74 & 1 bit & 3--6 bits\\
 \begin{center}\small
 \resizebox{\linewidth}{!}{\begin{tabular}{@{}llcrrrcl@{}}
 \toprule
-Architecture & Principe & bps/Hz & 64 SC (cycles) & SC par créneau & LUT & Inst./carte & État\\
+Architecture & Principe & bps/Hz & 64 SC (cycles) & SC par créneau & LUT / DSP (\% carte) & Inst./carte & État\\
 \midrule
-Couche par couche & un bloc réutilisé & 24,1 & 1,06\,M & $\approx8$ & 90\,k (7\,\%) & 14 & synthèse\\
-Déroulée, pipelinée & une chaîne de 12 étages & 24,56 & 1\,127 & $\approx8\,500$ & $\approx280$\,k (21\,\%) & 4 & cosim OK, routage en cours\\
-\nous{Repliée, 2 couches} & 23 étages, 8 cycles par jeton & 24,56 & 8\,441 & \nous{1\,106} & \nous{64\,k (4,9\,\%)} & \nous{$\approx15$} & \nous{routée, 292\,MHz}\\
-Repliée, 8 couches & idem & 26,6 & 8\,991 & $\approx1\,200$ & 703\,k (54\,\%, est.) & 1 & synthèse\\
+Couche par couche & un bloc réutilisé & 24,1 & 1,06\,M & $\approx8$ & 90\,k (7\,\%) / 364 (4\,\%) & 14 & synthèse\\
+Déroulée, pipelinée & une chaîne de 12 étages & 24,56 & 1\,127 & $\approx8\,500$ & $\approx280$\,k (21\,\%) / 1\,788 (20\,\%) & 4 & cosim OK, routage en cours\\
+\nous{Repliée, 2 couches} & 23 étages, 8 cycles par jeton & 24,56 & 8\,441 & \nous{1\,106} & \nous{64\,k (4,9\,\%) / 422 (4,7\,\%)} & \nous{$\approx15$} & \nous{routée, 292\,MHz}\\
+Repliée, 8 couches & idem & 26,6 & 8\,991 & $\approx1\,200$ & 703\,k (54\,\%) / 962 (11\,\%), est. & 1 & synthèse\\
 \bottomrule
 \end{tabular}}
-\par\smallskip\footnotesize Besoin : 100\,MHz à 30\,kHz = 3\,276 SC ; créneau de 0,5\,ms ; au pas 3, 1\,092 précodeurs par créneau. Replié : 8 cycles par jeton au lieu de 1 (8$\times$ moins de matériel). % : part des LUT de l'U280 (1,30\,M). SC par créneau pour une instance, à 292\,MHz (routé) ou à la fréquence estimée.
+\par\smallskip\footnotesize Besoin : 100\,MHz à 30\,kHz = 3\,276 SC ; créneau de 0,5\,ms ; au pas 3, 1\,092 précodeurs par créneau. Replié : 8 cycles par jeton au lieu de 1 (8$\times$ moins de matériel). \% : part de l'U280 (1,30\,M LUT, 9\,024 DSP). SC par créneau pour une instance, à 292\,MHz (routé) ou à la fréquence estimée.
 
 \end{center}
 \textbf{Démarche} (2 couches ; cycles pour un paquet de 64 SC ; LUT estimées en synthèse sauf mention « routé »)
@@ -354,8 +354,8 @@ Déroulée & une chaîne de 12 étages, flux continu & 1\,341 & 2\,147 & 299\,k\
 \toprule
 Paquet de 64 SC & unité traitée d'un bloc ; 17 paquets par créneau couvrent le besoin\\
 Flux & les SC entrent l'une après l'autre ; tous les étages de la chaîne travaillent en même temps\\
-Déroulé & un multiplieur par produit : un jeton par cycle et par étage\\
-Replié par $S$ & $1/S$ des multiplieurs, chacun réutilisé $S$ fois : $S$ cycles par jeton\\
+Déroulé & un multiplieur par produit : couche $35\to32$ = 1\,120 multiplieurs, un jeton par cycle\\
+Replié par $S$ & $1/S$ des multiplieurs, chacun réutilisé $S$ fois (poids différent à chaque cycle) : 140 multiplieurs, 8 cycles par jeton, même résultat\\
 Poids & constantes sur 2-3 bits : câblées dans les additions (déroulé) ou dans une ROM de $S$ valeurs en LUT (replié)\\
 Activations & passent d'un étage au suivant dans des FIFO ; un étage replié garde le jeton $S$ cycles en registres ($\approx1$ LUT par bit)\\
 Quantification à la production & l'étage qui produit arrondit déjà aux bits de l'étage suivant : jeton de 665 à $\approx200$ bits, résultat identique\\
@@ -374,7 +374,8 @@ Ordonnancement & un précodeur à la fois & SC en flux\\
 Poids & BRAM, jusqu'à 8 bits, produits sur DSP & figés, 2-3 bits, produits en LUT\\
 Activations & deux tampons alternés & FIFO entre étages, quantifiées à la production\\
 Horloge & 100\,MHz & 292\,MHz\\
-Résultat & 52,9\,\textmu s par précodeur, 2\,358 DSP, 200\,k LUT & \nous{0,45\,\textmu s par SC, 422 DSP, 64\,k LUT}\\
+Résultat & 52,9\,\textmu s par précodeur & \nous{0,45\,\textmu s par SC}\\
+Ressources & 200\,k LUT (15\,\%), 2\,358 DSP (26\,\%) & \nous{64\,k LUT (4,9\,\%), 422 DSP (4,7\,\%)}\\
 \bottomrule
 \end{tabular}
 \end{center}
