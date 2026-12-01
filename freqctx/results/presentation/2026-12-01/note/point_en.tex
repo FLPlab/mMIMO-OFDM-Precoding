@@ -7,6 +7,7 @@
 \usepackage{booktabs,multirow,enumitem,graphicx,hyperref,xcolor}
 \usepackage[font=small,labelfont=bf]{caption}
 \usepackage{algorithm,algpseudocode}
+\usepackage{tikz}\usetikzlibrary{arrows.meta,positioning,calc}
 \setlist{itemsep=0pt,topsep=2pt,parsep=0pt}
 \setlength{\parindent}{0pt}\setlength{\parskip}{3pt}
 \hypersetup{colorlinks,linkcolor=black,urlcolor=blue!50!black,citecolor=blue!50!black}
@@ -31,6 +32,37 @@
 
 %=====================================================================
 \section{What we compute}
+\begin{figure}[h!]\centering
+\begin{tikzpicture}[font=\scriptsize, node distance=3mm and 4mm,
+  b/.style={draw,rounded corners=2pt,align=center,minimum height=10mm,inner sep=2pt,text width=#1},
+  b/.default=27mm,
+  l/.style={b=#1,draw=orange!80!black,very thick,fill=orange!6},
+  l/.default=27mm,
+  ar/.style={-{Stealth[length=1.6mm]},semithick}]
+% ---- rangée 1 : toute la bande
+\node[b] (p) {Uplink pilots\\LS, $153\times M$ per user};
+\node[b,right=of p] (i) {IDFT\\$\mathbf{g}_k$: 306 taps};
+\node[l,right=of i] (a) {Attention over taps\\2 layers};
+\node[b,right=of a] (f) {3-tap filter\\shared by antennas};
+\node[b,right=of f] (d) {DFT: $\hat\Hm$, 612 SC\\step $s$ from $\tau_{\mathrm{rms}}$};
+\draw[ar] (p)--(i); \draw[ar] (i)--(a); \draw[ar] (a)--node[above]{$c[t]$}(f); \draw[ar] (f)--(d);
+\draw[ar] (i.south) |- ++(0,-2.5mm) -| (f.south);
+% ---- rangée 2 : par sous-porteuse calculée
+\node[b,below=17mm of p] (n) {Normalisation\\$\h_k/\|\h_k\|$, $p_k$};
+\node[b,right=of n] (g) {Gram\\$\Gm=\Hm\Hm^H$ ($K\times K$)};
+\node[l,right=of g] (t) {Pair network\\16 tokens, 8 layers};
+\node[l,right=of t] (r) {Second pass\\$\Em=\Gm\Cm_1$, $\Cm_1+\Delta_\phi$\\4 layers};
+\node[b,right=of r] (w) {$\Wm=\nu\,\Hm^H\Cm$\\interpolated in frequency};
+\draw[ar] (n)--(g); \draw[ar] (g)--(t); \draw[ar] (t)--node[above]{$\Cm_1$}(r); \draw[ar] (r)--node[above]{$\Cm$}(w);
+\draw[ar] (d.south) -- ++(0,-4mm) -| (n.north);
+\draw[ar,dashed] (t.south) -- ++(0,-3mm) -| node[pos=0.25,below]{SNR $\le20$\,dB} (w.south);
+% ---- étiquettes de zone
+\node[anchor=south west,text=gray] at ($(p.north west)+(0,0.5mm)$) {Whole band, once per slot (27.7\,k param., 161\,k MAC/SC)};
+\node[anchor=south west,text=gray] at ($(n.north west)+(0,0.5mm)$) {One subcarrier out of $s$ (44.6\,k + 22.6\,k param.; 717\,k + 363\,k MAC)};
+\node[below=4mm of w,align=center,text=gray] {};
+\end{tikzpicture}
+\caption{Full architecture (v0). Orange: learned blocks.}
+\end{figure}
 One subcarrier: $\Hm\in\mathbb{C}^{K\times M}$ ($K$ users, $M$ antennas), total power $\|\Wm\|_F^2=P$, sum rate $R=\sum_k\log_2(1+\mathrm{SINR}_k)$.
 
 \begin{center}\small
@@ -60,7 +92,7 @@ With $\Wm=\Hm^H\Cm$: $\ \Hm\Wm=\Gm\Cm\ $ and $\ \|\Wm\|_F^2=\operatorname{tr}(\C
   \item Input and output are $K\times K$, independent of $M$: 16 numbers instead of $4\times64$.
   \item Permuting users ($\Hm\to\Pi\Hm$) gives $\Gm\to\Pi\Gm\Pi^T$ and $\Cm^\star\to\Pi\Cm^\star\Pi^T$: one function per pair $(j,k)$, shared weights.
   \item $F$ is a matrix function of $\Gm$ (regularised inverse): matrix products suffice (Neumann, Newton--Schulz), i.e.\ the triangular product.
-  \item Antenna geometry and the projection $\Hm^H$ are not learned: the projection is applied at the end, without parameters.
+  \item The projection $\Hm^H$ is applied at the end, without parameters.
 \end{itemize}
 \begin{center}\small
 \begin{tabular}{@{}lll@{}}
@@ -78,7 +110,7 @@ Another option in the literature: impose Bj\"ornson's form and learn only $(\Lam
 
 %=====================================================================
 \section{The pair network}
-Close to a transformer: same bricks (tokens, LayerNorm, FFN, residual), but softmax attention is replaced by a product over users.
+Transformer-type architecture (tokens, LayerNorm, FFN, residual); tokens are mixed by a product over users.
 \begin{center}\small
 \begin{tabular}{@{}lll@{}}
 \toprule
@@ -101,7 +133,7 @@ One layer ($\mathbf{x}_{jk}$: normalised state of token $(j,k)$; $a$, $b$: linea
   \item Same formula as AlphaFold's ``triangular multiplicative update'' \cite{jumper2021}; pair tokens as in Edge Transformers \cite{bergen2021}.
   \item Same weights for the 16 pairs and all subcarriers: 44.6\,k parameters, MAC $\approx16\times$ parameters.
   \item St-Catherine, same protocol: lab transformer 348\,k param.\ $\to$ 23.0\,bps/Hz, 1.8\,M $\to$ 24.5; \ours{ours 44\,k $\to$ 27.0}.
-  \item Fewer parameters is not what helps, the structure is; shrinking the width further loses zero-shot accuracy.
+  \item With a narrower state (8 or 12), we lose 0.2 to 0.9\,bps/Hz on the sites: width serves generalisation.
 \end{itemize}
 
 %=====================================================================
@@ -125,7 +157,7 @@ One layer ($\mathbf{x}_{jk}$: normalised state of token $(j,k)$; $a$, $b$: linea
   \item $\Em=\Gm\Cm$ measures this interference \emph{exactly}; correcting a measured error is easier than recomputing.
   \item Iterative refinement, as in numerical linear algebra: a correction accurate to 10\% divides the error by 10, in principle.
 \end{itemize}
-\textbf{Is it a loop?} No: one correction at run time. It can be repeated with the same weights ($\times2$ to $\times4$, stable).
+One correction at run time, repeatable with the same weights ($\times2$ to $\times4$, stable).
 \begin{center}\small
 \begin{tabular}{@{}lccc@{}}
 \toprule
@@ -181,7 +213,7 @@ WMMSE, $M\times M$ form & $O(nM^3)$ & 1.19\,M per it. & 1.33\,M per it.\\
 R-WMMSE & $O(K^2M+nK^3)$ & 9.0\,k + 1.1\,k per it. & 36\,k + 7.1\,k per it.\\
 \ours{Ours, 8 layers} & $O(K^2M+LK^2dh+LK^3d)$ & \ours{738\,k} & \ours{3.03\,M}\\
 \midrule
-\multicolumn{4}{@{}l}{\emph{At equal rate (what matters)}}\\
+\multicolumn{4}{@{}l}{\emph{At equal rate}}\\
 R-WMMSE iterations to reach our rate & & 220 (St-Cath.); 85 (Ericsson) & $\approx2000$ at 20\,dB; never at 30\,dB\\
 MAC: R-WMMSE / ours & & 254\,k / 738\,k (St-Cath.) & \ours{$\approx14$\,M / 3.03\,M}\\
 Bits: classical / ours & & 12--15 / 3--9 & 12 / 8 (assumed, no ART)\\
@@ -194,7 +226,7 @@ RZF: rate lost vs ours & & $-10$ (St-Cath.); $-5$ (Ericsson) & $-16$\\
 \caption{$n$: iterations; $L$, $d$, $h$: layers, state, FFN. Energy: lab ASIC model \cite{moons2017}.}
 \end{table}
 \begin{itemize}
-  \item MIMO ($K=4$): 3$\times$ more MAC than R-WMMSE at equal rate, but on 3 to 9 bits instead of 12 to 15.
+  \item MIMO ($K=4$): 3$\times$ more MAC than R-WMMSE at equal rate, on 3 to 9 bits instead of 12 to 15.
   \item Massive ($K=8$): WMMSE converges slowly; even in MAC we are 4$\times$ cheaper.
   \item Easy channel (Ericsson): a few WMMSE iterations suffice, on par.
   \item Our cost is fixed; WMMSE's grows with the iterations it needs.

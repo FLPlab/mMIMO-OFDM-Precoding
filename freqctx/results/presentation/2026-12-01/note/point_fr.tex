@@ -7,6 +7,7 @@
 \usepackage{booktabs,multirow,enumitem,graphicx,hyperref,xcolor}
 \usepackage[font=small,labelfont=bf]{caption}
 \usepackage{algorithm,algpseudocode}
+\usepackage{tikz}\usetikzlibrary{arrows.meta,positioning,calc}
 \setlist{itemsep=0pt,topsep=2pt,parsep=0pt}
 \setlength{\parindent}{0pt}\setlength{\parskip}{3pt}
 \hypersetup{colorlinks,linkcolor=black,urlcolor=blue!50!black,citecolor=blue!50!black}
@@ -33,6 +34,37 @@
 
 %=====================================================================
 \section{Ce qu'on calcule}
+\begin{figure}[h!]\centering
+\begin{tikzpicture}[font=\scriptsize, node distance=3mm and 4mm,
+  b/.style={draw,rounded corners=2pt,align=center,minimum height=10mm,inner sep=2pt,text width=#1},
+  b/.default=27mm,
+  l/.style={b=#1,draw=orange!80!black,very thick,fill=orange!6},
+  l/.default=27mm,
+  ar/.style={-{Stealth[length=1.6mm]},semithick}]
+% ---- rangée 1 : toute la bande
+\node[b] (p) {Pilotes montants\\LS, $153\times M$ par util.};
+\node[b,right=of p] (i) {IDFT\\$\mathbf{g}_k$ : 306 prises};
+\node[l,right=of i] (a) {Attention entre prises\\2 couches};
+\node[b,right=of a] (f) {Filtre 3 prises\\commun aux antennes};
+\node[b,right=of f] (d) {DFT : $\hat\Hm$, 612 SC\\pas $s$ via $\tau_{\mathrm{rms}}$};
+\draw[ar] (p)--(i); \draw[ar] (i)--(a); \draw[ar] (a)--node[above]{$c[t]$}(f); \draw[ar] (f)--(d);
+\draw[ar] (i.south) |- ++(0,-2.5mm) -| (f.south);
+% ---- rangée 2 : par sous-porteuse calculée
+\node[b,below=17mm of p] (n) {Normalisation\\$\h_k/\|\h_k\|$, $p_k$};
+\node[b,right=of n] (g) {Gram\\$\Gm=\Hm\Hm^H$ ($K\times K$)};
+\node[l,right=of g] (t) {Réseau par paires\\16 jetons, 8 couches};
+\node[l,right=of t] (r) {2e passe\\$\Em=\Gm\Cm_1$, $\Cm_1+\Delta_\phi$\\4 couches};
+\node[b,right=of r] (w) {$\Wm=\nu\,\Hm^H\Cm$\\interpolé en fréquence};
+\draw[ar] (n)--(g); \draw[ar] (g)--(t); \draw[ar] (t)--node[above]{$\Cm_1$}(r); \draw[ar] (r)--node[above]{$\Cm$}(w);
+\draw[ar] (d.south) -- ++(0,-4mm) -| (n.north);
+\draw[ar,dashed] (t.south) -- ++(0,-3mm) -| node[pos=0.25,below]{SNR $\le20$\,dB} (w.south);
+% ---- étiquettes de zone
+\node[anchor=south west,text=gray] at ($(p.north west)+(0,0.5mm)$) {Toute la bande, une fois par créneau (27,7\,k param., 161\,k MAC/SC)};
+\node[anchor=south west,text=gray] at ($(n.north west)+(0,0.5mm)$) {Une sous-porteuse sur $s$ (44,6\,k + 22,6\,k param. ; 717\,k + 363\,k MAC)};
+\node[below=4mm of w,align=center,text=gray] {};
+\end{tikzpicture}
+\caption{Architecture complète (v0). En orange : blocs appris.}
+\end{figure}
 Une sous-porteuse : $\Hm\in\mathbb{C}^{K\times M}$ ($K$ utilisateurs, $M$ antennes), puissance totale $\|\Wm\|_F^2=P$, débit somme $R=\sum_k\log_2(1+\mathrm{SINR}_k)$.
 
 \begin{center}\small
@@ -62,7 +94,7 @@ Avec $\Wm=\Hm^H\Cm$ : $\ \Hm\Wm=\Gm\Cm\ $ et $\ \|\Wm\|_F^2=\operatorname{tr}(\C
   \item Entrée et sortie de taille $K\times K$, indépendantes de $M$ : 16 nombres au lieu de $4\times64$.
   \item Permuter les utilisateurs ($\Hm\to\Pi\Hm$) donne $\Gm\to\Pi\Gm\Pi^T$ et $\Cm^\star\to\Pi\Cm^\star\Pi^T$ : une même fonction par paire $(j,k)$, poids partagés.
   \item $F$ est une fonction matricielle de $\Gm$ (inverse régularisée) : des produits de matrices suffisent (Neumann, Newton--Schulz), c'est le produit triangulaire.
-  \item On ne réapprend ni la géométrie des antennes, ni la projection $\Hm^H$ : elle est appliquée à la fin, sans paramètre.
+  \item La projection $\Hm^H$ est appliquée à la fin, sans paramètre.
 \end{itemize}
 \begin{center}\small
 \begin{tabular}{@{}lll@{}}
@@ -80,7 +112,7 @@ Autre choix de la littérature : imposer la forme de Björnson et n'apprendre qu
 
 %=====================================================================
 \section{Le réseau par paires}
-Proche d'un transformer : mêmes briques (jetons, LayerNorm, FFN, résiduel), mais l'attention softmax est remplacée par un produit sur les utilisateurs.
+Architecture de type transformer (jetons, LayerNorm, FFN, résiduel) ; le mélange entre jetons est un produit sur les utilisateurs.
 \begin{center}\small
 \begin{tabular}{@{}lll@{}}
 \toprule
@@ -103,7 +135,7 @@ Une couche ($\mathbf{x}_{jk}$ : état normalisé du jeton $(j,k)$ ; $a$, $b$ : c
   \item Même formule que la « mise à jour triangulaire » d'AlphaFold \cite{jumper2021} ; jetons par paire comme les Edge Transformers \cite{bergen2021}.
   \item Mêmes poids pour les 16 paires et toutes les sous-porteuses : 44,6\,k paramètres, MAC $\approx16\times$ paramètres.
   \item St-Catherine, même protocole : transformer du labo 348\,k param.\ $\to$ 23,0\,bps/Hz, 1,8\,M $\to$ 24,5 ; \nous{le nôtre 44\,k $\to$ 27,0}.
-  \item Ce n'est pas « moins de paramètres » qui aide, c'est la structure ; réduire encore la largeur fait perdre du zero-shot.
+  \item Avec un état plus étroit (8 ou 12), on perd 0,2 à 0,9\,bps/Hz sur les sites : la largeur sert la généralisation.
 \end{itemize}
 
 %=====================================================================
@@ -127,7 +159,7 @@ Une couche ($\mathbf{x}_{jk}$ : état normalisé du jeton $(j,k)$ ; $a$, $b$ : c
   \item $\Em=\Gm\Cm$ mesure \emph{exactement} cette interférence ; corriger une erreur mesurée est plus facile que tout recalculer.
   \item C'est le raffinement itératif de l'algèbre linéaire : une correction juste à 10\,\% divise l'erreur par 10, en principe.
 \end{itemize}
-\textbf{Est-ce une boucle ?} Non : une seule correction à l'exécution. On peut la répéter avec les mêmes poids ($\times$2 à $\times$4, stable).
+Une correction à l'exécution, répétable avec les mêmes poids ($\times$2 à $\times$4, stable).
 \begin{center}\small
 \begin{tabular}{@{}lccc@{}}
 \toprule
@@ -183,7 +215,7 @@ WMMSE, forme $M\times M$ & $O(nM^3)$ & 1,19\,M par it. & 1,33\,M par it.\\
 R-WMMSE & $O(K^2M+nK^3)$ & 9,0\,k + 1,1\,k par it. & 36\,k + 7,1\,k par it.\\
 \nous{Nous, 8 couches} & $O(K^2M+LK^2dh+LK^3d)$ & \nous{738\,k} & \nous{3,03\,M}\\
 \midrule
-\multicolumn{4}{@{}l}{\emph{À débit égal (ce qui compte)}}\\
+\multicolumn{4}{@{}l}{\emph{À débit égal}}\\
 It.\ de R-WMMSE pour notre débit & & 220 (St-Cath.) ; 85 (Ericsson) & $\approx2000$ à 20\,dB ; jamais à 30\,dB\\
 MAC : R-WMMSE / nous & & 254\,k / 738\,k (St-Cath.) & \nous{$\approx14$\,M / 3,03\,M}\\
 Bits : classiques / nous & & 12--15 / 3--9 & 12 / 8 (supposé, sans ART)\\
@@ -196,7 +228,7 @@ RZF : débit perdu face à nous & & $-10$ (St-Cath.) ; $-5$ (Ericsson) & $-16$\\
 \caption{$n$ : itérations ; $L$, $d$, $h$ : couches, état, FFN. Énergie : modèle ASIC du labo \cite{moons2017}.}
 \end{table}
 \begin{itemize}
-  \item MIMO ($K=4$) : 3$\times$ plus de MAC que R-WMMSE à débit égal, mais sur 3 à 9 bits au lieu de 12 à 15.
+  \item MIMO ($K=4$) : 3$\times$ plus de MAC que R-WMMSE à débit égal, sur 3 à 9 bits au lieu de 12 à 15.
   \item Massif ($K=8$) : WMMSE converge lentement ; même en MAC, nous sommes 4$\times$ moins chers.
   \item Canal facile (Ericsson) : quelques itérations de WMMSE suffisent, égalité.
   \item Notre coût est fixe ; celui de WMMSE croît avec les itérations nécessaires.
