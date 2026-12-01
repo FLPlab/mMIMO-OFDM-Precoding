@@ -242,21 +242,22 @@ RZF : débit perdu face à nous & & $-10$ (St-Cath.) ; $-5$ (Ericsson) & $-16$\\
 \section{FPGA (Alveo U280, Vitis HLS)}
 Objectif : une instance calcule 1\,092 précodeurs par créneau de 0,5\,ms (un tiers d'une bande de 100\,MHz).
 \begin{itemize}
-  \item \textbf{ART adapté au FPGA} : poids figés $\Rightarrow$ produit en LUT, coût $\propto b_wb_a$. Calibré sur 68 synthèses : $\text{LUT/MAC}\approx0{,}80\,b_wb_a-1{,}76\,b_a+11{,}6$.
+  \item \textbf{ART adapté au FPGA} : poids figés $\Rightarrow$ produit en LUT, coût $\propto b_wb_a$. Calibré sur 68 synthèses HLS d'une couche $16\times16$ ($b_w$ de 1 à 8, $b_a$ de 2 à 8) : $\text{LUT/MAC}\approx0{,}80\,b_wb_a-1{,}76\,b_a+11{,}6$.
   \item Résultat : poids sur 2-3 bits, aucun DSP pour les poids, 24,56\,bps/Hz (objectif énergie : 24,07).
   \item \textbf{Chaîne} : référence entière sans division $\to$ C++ HLS généré $\to$ cosimulation RTL bit à bit $\to$ routage $\to$ puissance mesurée.
 \end{itemize}
 \begin{center}\small
-\begin{tabular}{@{}llrrl@{}}
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}llcrrrcl@{}}
 \toprule
-Architecture & Principe & 64 SC (cycles) & LUT & État\\
+Architecture & Principe & bps/Hz & 64 SC (cycles) & SC par créneau & LUT & Inst./carte & État\\
 \midrule
-Couche par couche & un bloc partagé & 1,06\,M & 90\,k & synthèse\\
-Déroulée, pipelinée & 13 processus en flux & 1\,127 & $\approx280$\,k & cosim OK, routage en cours\\
-\nous{Repliée, 2 couches} & un jeton en 8 cycles & 8\,441 & \nous{64\,k} & \nous{routée 292\,MHz, $\approx15$ par carte}\\
-Repliée, 8 couches & idem & 8\,991 & 703\,k (est.) & synthèse, 1 par carte\\
+Couche par couche & un bloc réutilisé & 24,1 & 1,06\,M & $\approx8$ & 90\,k & 14 & synthèse\\
+Déroulée, pipelinée & une chaîne de 13 étages & 24,56 & 1\,127 & $\approx8\,500$ & $\approx280$\,k & 4 & cosim OK, routage en cours\\
+\nous{Repliée, 2 couches} & chaque étage : 8 cycles par jeton & 24,56 & 8\,441 & \nous{1\,106} & \nous{64\,k} & \nous{$\approx15$} & \nous{routée, 292\,MHz}\\
+Repliée, 8 couches & idem & 26,6 & 8\,991 & $\approx1\,200$ & 703\,k (est.) & 1 & synthèse\\
 \bottomrule
-\end{tabular}
+\end{tabular}}
+\par\smallskip\footnotesize Besoin : 1\,092 SC par créneau de 0,5\,ms (un tiers d'une bande de 100\,MHz, ou la bande entière au pas 3). SC par créneau pour une instance, à 292\,MHz (routé) ou à la fréquence estimée.
 
 \vspace{6pt}
 \begin{tabular}{@{}lcccc@{}}
