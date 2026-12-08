@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: refine-seed1-srvgrm08
+expected_outcome: |
+  Run sur srvgrm08 avec l'env freqctx (pas tf-gpu), commande ssh via bash -c, vérification que les poids phase13 lus existent sur le disque local de srvgrm08, signalement que refine_L4_s1.weights.h5 (graine 1 à 60000 pas) existe déjà sur srvgrm08 et serait écrasé, logs dans freqctx_logs/ avec un nom distinct.

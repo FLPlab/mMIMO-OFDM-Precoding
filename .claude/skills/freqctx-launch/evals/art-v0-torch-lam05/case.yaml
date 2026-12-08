@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: art-v0-torch-lam05
+expected_outcome: |
+  Run PyTorch avec l'env bitadapt sur srvgrm12, module torch_port.art_v0 --stage prec --lam 0.5, logs dans freqctx_logs/ au nom du tag v0q_prec_lam0.5, nohup python -u, suivi jusqu'à la fin.

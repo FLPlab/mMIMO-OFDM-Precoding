@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: phase20-pair-l4
+expected_outcome: |
+  Run lancé sur srvgrm12 (env tf-gpu, fix LD_LIBRARY_PATH, nohup python -u, TF_FORCE_GPU_ALLOW_GROWTH), GPU choisi après nvidia-smi, logs dans freqctx_logs/ (nom p20_…), estimation de durée puis attente de la fin en arrière-plan.
