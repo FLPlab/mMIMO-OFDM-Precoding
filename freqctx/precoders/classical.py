@@ -22,6 +22,31 @@ def rzf(h, noise_var, alpha=None):
     return normalize_power(tf.matmul(h, tf.linalg.inv(gram + reg), adjoint_a=True))
 
 
+def water_filling(gains, total=1.0):
+    """Puissances p_k >= 0, sum p_k = total, maximisant sum log(1 + p_k g_k) (gains [..., K] > 0)."""
+    g = tf.sort(gains, axis=-1, direction="DESCENDING")
+    K = g.shape[-1]
+    n = tf.range(1, K + 1, dtype=g.dtype)
+    inv = 1.0 / tf.maximum(g, 1e-30)
+    mu = (total + tf.cumsum(inv, axis=-1)) / n                    # niveau si les n meilleurs sont actifs
+    ok = mu > inv                                                 # le n-ieme reste actif
+    n_act = tf.reduce_sum(tf.cast(ok, tf.int32), axis=-1, keepdims=True)
+    level = tf.gather(mu, n_act - 1, batch_dims=len(g.shape) - 1)
+    return tf.nn.relu(level - 1.0 / tf.maximum(gains, 1e-30))
+
+
+def rzf_wf(h, noise_var, alpha=None):
+    """(phase 20, reference demandee par la relecture) RZF + allocation de puissance : directions RZF
+    normalisees par colonne, puis water-filling sur les gains |h_k w_k|^2 / sigma^2 (interference residuelle
+    ignoree a l'allocation, comptee au debit). Corrige le defaut de RZF a puissances egales quand les
+    utilisateurs ont des gains tres inegaux (aucune division hors l'inversion K x K de RZF)."""
+    w = rzf(h, noise_var, alpha)
+    w = w / tf.cast(tf.sqrt(tf.reduce_sum(tf.abs(w) ** 2, axis=-2, keepdims=True)), w.dtype)   # colonnes unitaires
+    gains = tf.abs(tf.linalg.diag_part(tf.matmul(h, w))) ** 2 / tf.cast(noise_var, tf.float32)
+    p = water_filling(gains)
+    return normalize_power(w * tf.cast(tf.sqrt(p), w.dtype)[..., None, :])
+
+
 def zf(h, noise_var=None):
     return rzf(h, None, alpha=0.0)
 

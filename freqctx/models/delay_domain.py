@@ -175,6 +175,9 @@ class DelayDomainPrecoder(keras.Model):
                                                   oversample=oversample, guard=guard)
         if precoder_arch == "persc":                                # tokens par utilisateur (phases 1-4)
             self.precoder = PerSCPrecoder(num_bs_ant, **precoder_kw)
+        elif precoder_arch == "structured":                         # (phase 20) RZF deplie : (lambda, p) + NS ou TPE
+            from models.structured_precoder import StructuredPrecoder
+            self.precoder = StructuredPrecoder(num_bs_ant, **precoder_kw)
         else:                                                      # etat par paire (phases 5-6)
             from models.gram_precoder import GramPrecoder
             self.precoder = GramPrecoder(num_bs_ant, **precoder_kw)

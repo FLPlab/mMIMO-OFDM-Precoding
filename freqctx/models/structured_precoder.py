@@ -58,13 +58,22 @@ class StructuredPrecoder(keras.Model):
     tout M, comme GramPrecoder). ns_steps = T (pas de Newton-Schulz, DEROULES -- fixe a la
     construction, fait partie de l'architecture)."""
 
-    def __init__(self, num_bs_ant, ns_steps=10, d=16, hidden=32, layers=2, lam_max=None, **kw):
+    def __init__(self, num_bs_ant, ns_steps=10, d=16, hidden=32, layers=2, lam_max=None, inv="ns", tpe_deg=4,
+                 **kw):
+        """inv (phase 20) : "ns" = Newton-Schulz deroule a ns_steps pas (phase 16) ; "tpe" = expansion
+        polynomiale tronquee APPRISE : X = sum_{l=0..tpe_deg} a_l (I - A~)^l, A~ = A / tr(A) (valeurs propres
+        dans ]0, 1] ; a_l = 1 : serie de Neumann), coefficients a_l (reels) predits par echantillon depuis la moyenne des tokens diagonaux.
+        Aucune reciproque hors tr(A) (sans effet : la puissance est renormalisee a la fin)."""
         super().__init__(**kw)
         self.M, self.T, self.d, self.hidden, self.L = num_bs_ant, ns_steps, d, hidden, layers
         self.lam_max = lam_max                         # borne optionnelle sur lambda (stabilite NS a fort SNR)
+        self.inv, self.deg = inv, tpe_deg
         self.init = keras.layers.Dense(2 * d)
         self.blocks = [TriangularBlock(d, hidden, edge_g=True) for _ in range(layers)]
         self.read = keras.layers.Dense(2)              # -> (lambda_raw, p_raw), lu sur la diagonale SEULEMENT
+        if inv == "tpe":                               # coefficients du polynome, init = Neumann (1, 1, ..., 1)
+            self.read_a = keras.layers.Dense(tpe_deg + 1, kernel_initializer="zeros",
+                                             bias_initializer="ones")
 
     def lambda_p(self, g_phys, snr_db):
         """(lambda_k, p_k) > 0, [N, K] chacun. g_phys [N,K,K] complex64 = H H^H (PHYSIQUE). Les
@@ -89,7 +98,22 @@ class StructuredPrecoder(keras.Model):
         if self.lam_max is not None:
             lam = tf.minimum(lam, self.lam_max)
         p = tf.nn.softplus(out[..., 1]) + 1e-6
+        if self.inv == "tpe":
+            self._a = self.read_a(tf.reduce_mean(_real(diag_e), axis=1))                 # [N, deg+1]
         return lam, p
+
+    def tpe(self, a):
+        """X = sum_l a_l (I - A/tr A)^l par Horner (base de Neumann : a_l = 1 donne la serie de Neumann de
+        (A/tr A)^-1 tronquee) ; deg matmuls K x K."""
+        k = tf.shape(a)[-1]
+        eye = tf.eye(k, dtype=a.dtype)[None]
+        tr = tf.math.real(tf.linalg.trace(a))
+        b = eye - a / tf.cast(tf.maximum(tr, 1e-12), a.dtype)[:, None, None]
+        coef = tf.cast(self._a, a.dtype)                                            # [N, deg+1]
+        x = coef[:, self.deg, None, None] * eye
+        for l in range(self.deg - 1, -1, -1):
+            x = tf.matmul(b, x) + coef[:, l, None, None] * eye
+        return x
 
     def coeffs(self, h, snr_db):
         """C [N,K,K] AVANT normalisation de puissance finale (W = h^H C)."""
@@ -100,7 +124,7 @@ class StructuredPrecoder(keras.Model):
         K = tf.shape(h)[1]
         eye = tf.eye(K, dtype=tf.complex64)[None]
         a = tf.cast(lam, tf.complex64)[:, :, None] * g_phys + nv[:, None, None] * eye
-        x = newton_schulz(a, self.T)
+        x = self.tpe(a) if self.inv == "tpe" else newton_schulz(a, self.T)
         return x * tf.cast(tf.sqrt(p), tf.complex64)[:, None, :]
 
     def call(self, h, snr_db):
@@ -124,6 +148,6 @@ class StructuredPrecoder(keras.Model):
         mac_edges = K * K * per_edge
         mac_tri = L * 4 * K ** 3 * d
         mac_read = K * (2 * d) * 2
-        mac_ns = T * 8 * K ** 3
+        mac_ns = T * 8 * K ** 3 if self.inv == "ns" else self.deg * 4 * K ** 3 + (self.deg + 1) * 2 * d
         mac_w = 4 * M * K * K
         return mac_g + mac_edges + mac_tri + mac_read + mac_ns + mac_w

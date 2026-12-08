@@ -26,7 +26,7 @@ class ChannelGenerator:
         ut_array = PanelArray(num_rows_per_panel=1, num_cols_per_panel=1,
                               polarization="single", polarization_type="V",
                               antenna_pattern="omni", carrier_frequency=fc)
-        bs_array = PanelArray(num_rows_per_panel=1, num_cols_per_panel=cfg.num_bs_ant // 2,
+        bs_array = PanelArray(num_rows_per_panel=cfg.bs_rows, num_cols_per_panel=cfg.num_bs_ant // (2 * cfg.bs_rows),
                               polarization="dual", polarization_type="cross",
                               antenna_pattern="38.901", carrier_frequency=fc)
         o2i = {} if cfg.scenario == "rma" else {"o2i_model": "low"}   # RMa : pas de modele O2I
