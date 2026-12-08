@@ -1953,6 +1953,11 @@ Poids recalculés à chaque slot ; charge = unités de fréquence par slot (PRG 
 - À débit comparable (nous ≈ WMMSE 30-35 it.), R-WMMSE demande 3 à 4× plus d'instances que notre replié dès K = 8 ; notre replié coûte autant que RZF par unité, avec le débit de WMMSE.
 - Réserves : mise à l'échelle en K non synthétisée ; 8 couches replié = estimation de synthèse ; stream à ~115 MHz (horloge manquée) ; encodeur et entrées/sorties pas encore comptés.
 
+### Familles de précodeur dans la chaîne (P2, P3, P5) — protocole fixé avant les résultats
+Entraînements `experiments/phase20_family_train.py` (srvgrm08, 7-8 déc.) : même recette et même budget que la base v2 (80 000 pas M8K4 ; 30 000 pas massif, comme la phase 13), une seule chose change (le précodeur). Variantes : forme libre 2 et 4 couches (8 = v2) ; RZF déplié Newton–Schulz 20 et 10 pas ; RZF déplié TPE appris degré 4 et 8 ; massif 64T64R (4 × 8 × 2) K = 8, libre puis structuré. Évaluation : `experiments/phase20_family_eval.py`, protocole de la phase 19 (mêmes canaux et sondages).
+- **Convergence** : convergé si la validation à 20 dB gagne < 0,05 bps/Hz entre 60 k et 80 k pas ; sinon relance à 160 k pas avant de conclure (seulement pour les variantes candidates).
+- **Critère de choix** (cadre réaliste : pilote 0-20 dB, SNR 10-30 dB, 3GPP + sites) : une famille plus structurée remplace la forme libre si elle reste à ≥ v0 − 0,1 bps/Hz partout, avec moins de calcul ; sinon chaque famille est gardée là où elle domine le front débit / calcul.
+
 ## Prochaine étape
 (1) 3 graines pour l'attention en fréquence D64. (2) Réduire le coût. (3) Bootstrap sur les tirages. (4) Faire le point avant d'aller plus loin (pilote 20 dB, vieillissement, M64).
 Cible principale ensuite (phases 2–3) : le régime pilote 10 dB, où il reste 2,7 à 5,9 bps/Hz après LMMSE.
