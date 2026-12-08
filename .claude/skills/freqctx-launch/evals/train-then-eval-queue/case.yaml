@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: train-then-eval-queue
+expected_outcome: |
+  Une seule file sur un GPU de srvgrm12 (env tf-gpu) : experiments.phase20_family_train --arch structured --inv tpe --deg 6, puis experiments.phase20_family_eval m8k4_structured_tpe6 (nom produit par name_of), logs dans freqctx_logs/ préfixés p20_, estimation puis attente de la fin de la file.

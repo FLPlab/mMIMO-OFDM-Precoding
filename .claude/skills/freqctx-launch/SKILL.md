@@ -39,7 +39,12 @@ change le nom (`_r2`) plutôt que `--force`, sauf si l'utilisateur veut remplace
 
 Ouvre l'en-tête (docstring) et l'argparse. On y trouve le nombre de pas par défaut, l'option `--quick`, et
 surtout les **chemins d'entrée et de sortie** (résultats JSON, poids ; parfois via une variable
-d'environnement comme `FREQCTX_W20`). Deux vérifications évitent les pertes réelles :
+d'environnement comme `FREQCTX_W20`). Trois vérifications évitent les pertes réelles :
+
+- **Run déjà en cours** : d'autres sessions lancent aussi des files (souvent la nuit). Avant de lancer,
+  cherche le même module et les mêmes arguments sur les deux serveurs (`ps -u sala -o pid,etime,args | grep
+  <module>`, et `ssh srvgrm08 "bash -c '…'"`) et dans les journaux récents de `freqctx_logs/`. S'il tourne
+  déjà, le relancer écraserait ses sorties : dis-le, donne son état et propose de le suivre.
 
 - **Sorties fixes déjà présentes** : beaucoup de scripts écrivent toujours au même chemin, quel que soit
   `--steps`. Si un poids ou un JSON de ce nom existe déjà (dans `results/`, `freqctx_weights_backup/` ou
@@ -77,12 +82,13 @@ bash <skill>/scripts/launch.sh --server srvgrm12 --gpu auto --env tf --name p20_
 ```
 
 Plusieurs commandes dépendantes (entraînement puis évaluation, ou un balayage léger) : mets-les dans la
-même file, elles s'enchaînent sur le même GPU et la file continue après un échec (le code final le dit) :
+même file (vérifie l'argparse de chaque script : le nom du modèle produit par l'entraînement, par ex. `name_of()`,
+est souvent ce que l'évaluation attend), elles s'enchaînent sur le même GPU et la file continue après un échec (le code final le dit) :
 
 ```bash
 bash <skill>/scripts/launch.sh --gpu 1 --name p20_pairL4_tr_ev \
      "experiments.phase20_family_train --arch pair --layers 4" \
-     "experiments.phase20_family_eval --name m8k4_pair_L4"
+     "experiments.phase20_family_eval m8k4_pair_L4"
 ```
 
 Entraînements lourds indépendants : une file par GPU, en parallèle. Le script affiche hôte, GPU, env, pid,
