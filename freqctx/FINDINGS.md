@@ -1930,6 +1930,29 @@ xcu280, Vitis HLS 2022.2 + Vivado hors contexte, M = 64, K = 4, St-Catherine (20
 - **Version déroulée/pipelinée (stream)** : cosimulation RTL réussie, **1 127 cycles par lot de 64 SC** (contre 8 441 en fold, 7,5× plus rapide par instance) ; placement-routage en attente (mémoire de srvgrm07).
 - **8 couches repliée (`l8_fold8_preq`, synthèse HLS terminée le 30 nov., 11 h de synthèse, 9,7 Go)** : estimation HLS 703 k LUT (54 % de l'U280), 492 k FF, 962 DSP, 299 BRAM ; 64 SC en 8 991 cycles (intervalle 8 220), Fmax estimée 343 MHz : une instance par carte, tient le 1/3 de bande si Fmax réelle ≥ 281 MHz. Le 8 couches tient donc sur l'U280 en version repliée (la version déroulée demandait 1,28 M LUT). Estimation de synthèse seulement : pour le 2 couches, le routage avait divisé les LUT par 2,3 (171 k → 75 k). Placement-routage à faire.
 
+## Phase 20 — plan d'expériences du 7 déc. (cadre 5G corrigé après relecture neutre ; `docs/PLAN_EXPERIENCES.md`)
+
+### FPGA : stream 2 couches routé (1er déc., `hls_work/l2_stream_l03_d_ck3/impl_40`, résultat non noté jusqu'ici)
+Même modèle que le replié S = 8 (ART-FPGA λ = 0,3, 24,56 bps/Hz St-Catherine), architecture `stream`, horloge visée 4 ns. Après placement-routage : **125,5 k LUT (9,6 %), 143 k FF, 2 325 DSP (25,8 %), 107 BRAM ; WNS −4,73 ns → horloge réelle ~115 MHz** (visée 250 MHz manquée). 1 116 cycles par lot de 64 SC → ~0,15 µs par SC à 115 MHz, contre 0,45 µs pour le replié (292 MHz, 64 k LUT, 422 DSP) : 3× plus rapide pour 2× les LUT et 5,5× les DSP. Puissance Vivado (sans SAIF) : 10,7 W dynamique. La première tentative (`l2_stream_l03_d`) avait été tuée par manque de mémoire. À faire : pipeliner les chemins critiques pour tenir 250 MHz.
+
+### Référence RZF + allocation de puissance par water-filling (`precoders/classical.rzf_wf`)
+Demandée par la relecture (RZF à puissances égales est un épouvantail sous puissances inégales). Directions RZF normalisées par colonne, water-filling sur les gains |h_k w_k|²/σ² (interférence résiduelle ignorée à l'allocation). Contrôle sur canal i.i.d., M8K4, puissances inégales sur 30 dB (2 000 tirages) : 10 / 20 / 30 dB, RZF 4,64 / 8,99 / 16,13 ; **RZF + WF 5,47 / 11,90 / 21,49** ; WMMSE 100 it. 5,51 / 11,99 / 21,43. Référence forte, à mettre dans tous les bancs (P1).
+
+### Modèle de charge FPGA analytique (`experiments/phase20_load_model.py`, `results/phase20_load/load_model_T{0.5,0.15}_g1.json`)
+Poids recalculés à chaque slot ; charge = unités de fréquence par slot (PRG 2 RB, ancres s = 3, SC) ; cycles par unité calés sur les implantations routées à K = 4 (replié 132 cycles/SC à 292 MHz ; stream 17,4 cycles/SC à ~115 MHz ; RZF 128 cycles/SC ; R-WMMSE ≈ 97 + 6,4·I cycles/SC à 263 MHz), puis mis à l'échelle en K (nous en K², RZF/R-WMMSE en K³ pour la partie K × K) : **estimation**, seuls les points K = 4 sont mesurés. Instances pour tenir T = 0,5 ms (% LUT U280) :
+
+| K, bande, régime | nous replié 2 couches | nous stream 2 couches | RZF | R-WMMSE 30 it. |
+|---|---|---|---|---|
+| 4, 100 MHz, PRG 2 RB | 1 (4,9 %) | 1 (9,6 %) | 1 (5,1 %) | 1 (7,4 %) |
+| 4, 100 MHz, par SC | 3 (14,8 %) | 1 (9,6 %) | 3 (15,2 %) | 8 (58,9 %) |
+| 8, 100 MHz, ancres s = 3 | 4 (19,8 %) | 2 (19,2 %) | 6 (30,4 %) | 18 (132 %) |
+| 8, 100 MHz, par SC | 12 (59 %) | 4 (38,5 %) | 18 (91 %) | 53 (390 %) |
+| 16, 20 MHz, ancres s = 3 | 6 (30 %) | 2 (19,2 %) | 8 (40 %) | 26 (191 %) |
+
+- **Confirme la relecture** : à K = 4 et au PRG, une instance de chaque méthode tient le délai ; le délai ne mord qu'à K = 8-16 et à granularité fine.
+- À débit comparable (nous ≈ WMMSE 30-35 it.), R-WMMSE demande 3 à 4× plus d'instances que notre replié dès K = 8 ; notre replié coûte autant que RZF par unité, avec le débit de WMMSE.
+- Réserves : mise à l'échelle en K non synthétisée ; 8 couches replié = estimation de synthèse ; stream à ~115 MHz (horloge manquée) ; encodeur et entrées/sorties pas encore comptés.
+
 ## Prochaine étape
 (1) 3 graines pour l'attention en fréquence D64. (2) Réduire le coût. (3) Bootstrap sur les tirages. (4) Faire le point avant d'aller plus loin (pilote 20 dB, vieillissement, M64).
 Cible principale ensuite (phases 2–3) : le régime pilote 10 dB, où il reste 2,7 à 5,9 bps/Hz après LMMSE.
