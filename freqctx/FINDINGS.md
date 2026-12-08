@@ -1958,6 +1958,35 @@ Entraînements `experiments/phase20_family_train.py` (srvgrm08, 7-8 déc.) : mê
 - **Convergence** : convergé si la validation à 20 dB gagne < 0,05 bps/Hz entre 60 k et 80 k pas ; sinon relance à 160 k pas avant de conclure (seulement pour les variantes candidates).
 - **Critère de choix** (cadre réaliste : pilote 0-20 dB, SNR 10-30 dB, 3GPP + sites) : une famille plus structurée remplace la forme libre si elle reste à ≥ v0 − 0,1 bps/Hz partout, avec moins de calcul ; sinon chaque famille est gardée là où elle domine le front débit / calcul.
 
+### P6 — Granularité en fréquence et estimation DMRS côté téléphone (`experiments/phase20_dmrs.py`, `results/phase20_dmrs/dmrs.json`, évaluation seule)
+Canaux et sondages de la phase 19 (96 tirages par jeu, 6 jeux, pilotes 0 / 10 / 20 dB, SNR 10 / 20 / 30 dB). W de chaque méthode calculé sur sa propre estimation, puis : par SC ; par SC phase alignée ; constant par PRG de 2 ou 4 RB (W de la SC centrale) ; ancres s = 3 / 6 / 12 interpolées. Téléphone : canal effectif parfait, ou estimé sur les DMRS (1 SC sur 2, bruit au SNR de données, couche par couche) par interpolation linéaire dans chaque bloc de 2 RB, sur toute la bande, ou après une moyenne glissante de 3 DMRS (« lissé ») ; erreur d'estimation comptée comme du bruit. Contrôle (SC, téléphone parfait) : chiffres de la phase 19 à ±0,3 (sous-ensemble de 96 tirages).
+
+v0, moyenne des 6 jeux, téléphone DMRS 2 RB lissé (téléphone parfait entre parenthèses) :
+
+| Régime | pilote 10, 20 dB | pilote 10, 30 dB | pilote 20, 30 dB |
+|---|---|---|---|
+| par SC | 18,80 (19,89) | 26,97 (28,08) | 28,17 (29,59) |
+| ancres s = 3 | 18,80 (19,87) | 26,98 (28,04) | 28,17 (29,52) |
+| ancres s = 6 | 18,73 (19,79) | 26,81 (27,86) | 27,93 (29,23) |
+| ancres s = 12 | 18,51 (19,53) | 26,29 (27,24) | 27,25 (28,41) |
+| PRG 2 RB | 17,80 (18,72) | 24,71 (25,48) | 25,35 (26,23) |
+| PRG 4 RB | 17,01 (17,88) | 23,22 (23,96) | 23,69 (24,52) |
+
+Écart v0 − meilleure chaîne classique (Wiener + WMMSE, LMMSE + WMMSE robuste, LMMSE + RZF), DMRS 2 RB lissé, moyenne des 6 jeux [pire jeu] :
+
+| | par SC | PRG 2 RB | ancres s = 3 |
+|---|---|---|---|
+| pilote 0 : 20 / 30 dB | +0,59 [+0,37] / +2,36 [+1,76] | +0,49 [+0,33] / +2,10 [+1,42] | +0,61 [+0,38] / +2,39 [+1,80] |
+| pilote 10 : 20 / 30 dB | +0,48 [+0,38] / +2,45 [+1,93] | +0,25 [+0,22] / +1,64 [+1,13] | +0,32 [+0,29] / +2,00 [+1,81] |
+| pilote 20 : 20 / 30 dB | +0,29 [+0,15] / +1,88 [+1,15] | +0,15 [+0,08] / +1,04 [+0,61] | +0,20 [+0,11] / +1,27 [+0,77] |
+
+- **Le gain de la granularité fine survit à l'estimation côté téléphone** : par SC ou ancres s ≤ 3 dépasse le PRG de 2 RB de +1,0 (20 dB) et +2,3 bps/Hz (30 dB) en moyenne ; surtout en 3GPP sélectif (UMi +1,6 / +3,6 ; UMa +2,7 / +4,9), peu sur les sites plats (+0,2 à +0,9).
+- **Les W sont déjà continus en phase** (W = ĥᴴC suit le canal) : l'alignement de phase ne change rien, pour aucune méthode ; l'interpolateur DMRS du téléphone les suit comme il suit le canal.
+- **Ancres s = 3 ≈ par SC** (≤ 0,07) ; s = 6 perd 0,1-0,3, s = 12 jusqu'à 1,2 au fort SNR sélectif : cohérent avec le pas adaptatif.
+- **Notre avantage sur les chaînes classiques tient dans tous les régimes**, y compris conforme 5G (PRG 2 RB : +0,15 à +2,10, toujours positif sur chaque jeu) ; il est plus grand en granularité fine.
+- L'estimation DMRS coûte 0,7 à 2 bps/Hz à toutes les méthodes avec cet estimateur simple (le lissage en récupère ~0,7) : un téléphone réel (filtre de Wiener, DMRS surpuissantes) perdrait moins ; la comparaison entre régimes et entre méthodes est à estimateur égal.
+- **Proposition de cadre** : régime principal = W interpolé entre ancres (pas adaptatif), régime conforme 5G = PRG 2 RB comme référence ; les deux montrent l'avantage. Réserves : estimateur téléphone simplifié, pas d'interférence inter-couches estimée par le téléphone, RZF + water-filling pas encore dans ce banc.
+
 ## Prochaine étape
 (1) 3 graines pour l'attention en fréquence D64. (2) Réduire le coût. (3) Bootstrap sur les tirages. (4) Faire le point avant d'aller plus loin (pilote 20 dB, vieillissement, M64).
 Cible principale ensuite (phases 2–3) : le régime pilote 10 dB, où il reste 2,7 à 5,9 bps/Hz après LMMSE.
