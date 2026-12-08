@@ -1784,7 +1784,7 @@ Réseau étroit E1 (195 k MAC), perte = −débit/débit_RZF + β·‖W_élève 
 - Le retour d'erreur ne marche qu'en 2e passe sur une solution figée (pas intégré, pas partagé, pas avec erreur d'estimation).
 - **Architecture retenue (libre)** : base 8 couches (état 16) + 2e passe (4 couches) activée au-delà de 20 dB + pas fréquentiel adaptatif (étalement + SNR, réglage prudent). Coût moyen ≈ 184 k × (1 + 0,5·P(SNR > 20 dB)) ≈ 215 k MAC/SC pour un SNR uniforme sur 0-30 dB, contre 239 k pour la base au pas fixe 3 sans 2e passe, avec un meilleur débit au fort SNR.
 
-### Adapter la 2e passe au site (fine-tuning, base figée) — ÉCARTÉ (`experiments/phase18_ft_refine.py`, `results/phase18/ft_refine.json`)
+### Adapter la 2e passe au site (fine-tuning, base figée) — ÉCARTÉ (`results/phase18/ft_refine.json`, code non gardé)
 Protocole de `phase14_finetune` (moitiés disjointes, 64 tirages test), seule la 2e passe adaptée (complète ou LoRA rang 4), N = 40 / 400 / 4000 canaux du site, SNR d'adaptation U(0, 40). 30 / 40 dB, WMMSE 300 | passe 2 zero-shot | ×2 zero-shot | adaptée N = 400 | N = 4000 :
 - St-Catherine : 33,56 / 44,64 | 33,66 / 45,21 | 33,74 / 45,46 | 33,67 / 45,36 | 33,70 / 45,49
 - Décarie : 35,04 / 45,92 | 35,33 / 47,12 | 35,39 / 47,48 | 35,32 / 47,33 | 35,34 / 47,42
