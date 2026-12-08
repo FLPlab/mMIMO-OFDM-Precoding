@@ -6,7 +6,7 @@ Le journal complet est dans `FINDINGS.md`, phases 0 à 11, avec un résultat par
 
 Plan en cours : `docs/PLAN_EXPERIENCES.md` (tâches P1-P14 précodage, F1-F11 FPGA, par priorité ; relecture neutre intégrée : poids recalculés à chaque slot, granularité PRG / ancres / SC, estimation DMRS côté téléphone). Journal : `FINDINGS.md`, phase 20. Rencontre François : 15 déc. 10 h.
 
-**Jobs lancés la nuit du 7 au 8 déc. (indépendants de la session)**
+**Jobs lancés la nuit du 7 au 8 déc. (indépendants de la session ; M8K4 ~50 min par modèle sur P100, massif ~2 h)**
 | Où | Quoi | Log | Sortie |
 |---|---|---|---|
 | srvgrm08 GPU 0 | RZF déplié NS 20 puis NS 10 (M8K4, chaîne) | `freqctx_logs/p20_n1g0_*.log` | `results/phase20_family/m8k4_structured_ns{20,10}_train.json` |
@@ -14,13 +14,14 @@ Plan en cours : `docs/PLAN_EXPERIENCES.md` (tâches P1-P14 précodage, F1-F11 FP
 | srvgrm08 GPU 2 | forme libre 2 puis 4 couches | `p20_n1g2_*.log` | `m8k4_pair_L{2,4}_train.json` |
 | srvgrm08 GPU 3 | massif 64T64R (4 × 8 × 2) K = 8 : libre puis structuré | `p20_n1g3_*.log` | `m64k8_*_train.json` |
 | srvgrm08 (chaîne auto) | évaluation des 6 modèles M8K4 dès qu'ils sont finis | `chain_eval_night1.out`, `p20_evalfam_1.log` | `results/phase20_family/eval.json` |
+| srvgrm08 (chaîne auto) | évaluation du massif dès que les 2 modèles sont finis (`experiments/phase20_massive_eval.py`) | `chain_eval_massive.out`, `p20_evalmas_1.log` | `results/phase20_family/massive_eval.json` |
 | srvgrm12 GPU 2 | P6 : granularité + estimation DMRS (6 jeux, pilotes 0/10/20) | `p20_dmrs_1.log` | `results/phase20_dmrs/dmrs.json` |
 Logs dans `/users/sala/Documents/test_projet/freqctx_logs/` ; poids dans `/users/sala/Documents/test_projet/freqctx_weights_backup/phase20/` (disque partagé). Lanceur : `scripts/run20.sh <gpu> <nom> "<module> <args>" ...`.
 
 **À faire au réveil**
 1. Vérifier la convergence (règle dans FINDINGS phase 20 : gain < 0,05 à 20 dB entre 60 k et 80 k pas, sinon relance à 160 k).
 2. Lire `eval.json` (familles) et `dmrs.json` (P6) → décisions : famille d'architecture ; régime de granularité.
-3. Évaluer le massif (script d'évaluation massif à écrire : références Wiener + WMMSE, LMMSE + WMMSE robuste, RZF, RZF + water-filling sur le panneau 4 × 8 × 2).
+3. Lire `massive_eval.json` (évaluation massif lancée automatiquement ; script testé seulement si la session a survécu jusqu'au 1er modèle massif).
 4. srvgrm12 était saturé par abdelfat (36 processus) : dès qu'il se libère, y lancer P7 (bogue 2e passe), P14 (puissance par antenne), P10 (graines).
 5. Ensuite : P1 (banc unifié avec `rzf_wf`), P4 (ART des variantes), F2 (précodeur de la chaîne en HLS).
 
