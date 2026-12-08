@@ -18,7 +18,7 @@ Nouveauté revendiquée : la combinaison encodeur appris depuis des SRS standard
 | SNR pilote | défini par RE après le gain du peigne ; évaluation −5 à 25 dB |
 | Vieillissement | 0 à 20 ms (période SRS réelle de 10 à 40 ms avec beaucoup d'utilisateurs), 3 et 30 km/h |
 | Calcul des poids | **à chaque slot** (le groupe d'utilisateurs change) ; l'encodeur tourne par utilisateur et par SRS |
-| Délai T | 0,5 ms, justifié par le motif TDD `DDDSU` ; sensibilité 0,15 / 0,25 / 1 ms |
+| Délai T | contrainte d'entrée du problème de conception, jamais optimisée : résultats en fonction de T ; référence 0,5 ms justifiée par le motif TDD `DDDSU` ; marqueurs 0,15 / 0,25 / 1 ms |
 | Granularité de W | paramètre : par PRG (2 ou 4 RB, conforme 5G), interpolé entre ancres (pas adaptatif), par SC |
 | Débit | calculé avec une estimation DMRS côté téléphone (A15), pas avec un canal effectif supposé connu |
 | Bande | algorithme à 20 MHz ; 100 MHz = 5 blocs de 20 MHz pour l'encodeur |
@@ -69,6 +69,33 @@ Poids par slot = groupes d'utilisateurs × unités de fréquence (PRG, ancres ou
 
 Au PRG de 2 RB et K = 4, le délai n'est pas contraignant (replié : ~60 µs pour 100 MHz) : le régime difficile est K = 8-16, plusieurs groupes par slot, et le Cloud-RAN.
 
+## 5 bis. Familles d'architectures du précodeur
+
+Du plus structuré au plus libre (toutes avec W = Ĥᴴ C, aucune division sauf mention) :
+
+| Famille | Principe | État | Atout | Faiblesse attendue |
+|---|---|---|---|---|
+| TPE appris | W = Σ a_l G^l Ĥᴴ, coefficients a_l prédits par un petit réseau (Neumann / expansion polynomiale tronquée) | nouveau | quelques k MAC, purement multiplicatif | mauvais si G mal conditionné |
+| RZF déplié (forme structurée) | petit transformer → (λ, p) par utilisateur, C = (ΛG + σ²I)⁻¹P^½ par Newton–Schulz déroulé | fait en CSI parfait | 3,7× moins de MAC que la forme libre ; (λ, p) interpolables en fréquence | Newton–Schulz demande 13-17 bits ; forme valide seulement sous ses hypothèses |
+| WMMSE déplié | itérations WMMSE déroulées, pas appris (Pellaco et al.) | nouveau | référence apprise de la littérature | inversions K × K ou approximations |
+| Forme libre (v0) | transformer par paires, 8 couches, + 2e passe | fait | aucune hypothèse de forme ; 3-9 bits | plus de MAC |
+
+Référence apprise du labo : un token par utilisateur (BitAdapt), déjà comparé sur St-Catherine.
+
+## 5 ter. Batterie « hors cadre »
+
+Mêmes tests pour chaque famille, pour savoir laquelle tient quand les hypothèses de la forme structurée tombent :
+
+| Test | Pourquoi | Base |
+|---|---|---|
+| Puissances inégales entre utilisateurs | cas réel (écarts médians 28-35 dB) | base v2, phase 11 |
+| CSI imparfait (pilote −5 à 25 dB), dans la chaîne | la forme optimale robuste sort de la forme K × K en Ĝ | P1 |
+| Utilisateurs corrélés (ρ jusqu'à 0,95), G mal conditionné | Newton–Schulz et TPE convergent mal | banc phase 6 |
+| Tailles jamais vues (M8K8, M16K8, M64K4…) et K proche de M | généralisation ; régime où WMMSE ≫ RZF | banc phase 6 |
+| Contrainte de puissance par antenne | casse la forme structurée | nouveau (normalisation par antenne, réentraînement) |
+| Quantification (bits nécessaires) | coût matériel réel de chaque famille | P4, F8 |
+| Vieillissement, ordonnanceur | conditions de déploiement | P8, P9 |
+
 ## 6. Tâches — Précodage
 
 ### Priorité 1
@@ -76,7 +103,7 @@ Au PRG de 2 RB et K = 4, le délai n'est pas contraignant (replié : ~60 µs pou
 | # | Tâche | Base | Coût |
 |---|---|---|---|
 | P1 | Banc unifié : toutes les méthodes sur les mêmes tirages ; références ajoutées : **RZF + allocation de puissance**, WMMSE à départs multiples ; CDF du débit par utilisateur et 5e percentile ; IC 95 % | `phase19_bootstrap.py`, `phase19_genie_gap.py` | ½ jour |
-| P2 | Forme structurée dans la chaîne (T20, T10) | `phase19_v2_umi_only_train.py` + `models/structured_precoder.py` | 2 × 1 h GPU |
+| P2 | Familles dans la chaîne : RZF déplié (T20, T10), TPE appris ; puis batterie hors cadre (§5 ter) sur le banc phase 6 et dans la chaîne | `phase19_v2_umi_only_train.py`, `models/structured_precoder.py`, `phase6_bench.py` | 1 jour GPU |
 | P3 | Profondeur 2, 4, 8 couches dans la chaîne | idem | 3 × 1 h GPU |
 | P4 | ART sur chaque variante : débit quantifié dans la chaîne, bits par couche | `torch_port/art_v0.py` | ~1 h par variante |
 | P5 | Massif 64T64R K = 8 depuis les pilotes, libre et structurée | `phase13_massive_pilots.py` | 3 h GPU |
@@ -91,7 +118,8 @@ Au PRG de 2 RB et K = 4, le délai n'est pas contraignant (replié : ~60 µs pou
 | P9 | Ordonnanceur (sélection semi-orthogonale, par groupe de RB) : effet sur le débit | 1 jour |
 | P10 | 3 graines du modèle retenu | 3 h GPU |
 | P11 | Débit pondéré (poids d'équité en entrée) | 1-2 nuits GPU |
-| P12 | Références sans inversion : TPE (Neumann) ; WMMSE déplié (Pellaco et al.) | 1 jour |
+| P12 | WMMSE déplié (Pellaco et al.) dans la chaîne | 1 jour |
+| P14 | Contrainte de puissance par antenne : réentraîner libre et structurée | 2 h GPU |
 | P13 | Bilan de liaison 3GPP → régime radio de chaque scénario | 1 jour |
 
 ### Priorité 3 (après le 15)
@@ -137,12 +165,16 @@ Forme structurée en HLS (si retenue) ; 8 couches routé ; mesure sur carte (pcf
 | Figure centrale : débit vs ressources, premiers points réels (nous 2 couches, RZF, R-WMMSE) | F2, F4, F5 |
 | Coût de l'encodeur et budget d'entrées/sorties | F3, F5 |
 
-## 9. Décisions ouvertes
+## 9. Ordre
+
+D'abord ce qui peut changer le cadre : P6 (granularité DMRS), F6 (coût en K = 8 et 16), P2 (famille d'architecture et batterie hors cadre). Le reste s'ajuste autour.
+
+## 9 bis. Décisions ouvertes
 
 | Décision | Tranchée par |
 |---|---|
 | Régime de granularité principal (PRG ou interpolé) | P6 |
-| Forme libre ou structurée | P2, P3, P4 |
+| Famille d'architecture (libre, RZF déplié, TPE, ou combinaison par scénario) | P2, P3, P4, P14 |
 | Profondeur par scénario | P3, P4, F5 |
 | K du massif (8 ou 16) | F6, P5 |
 | Revue visée (TCAS-I ou TMLCN proposées) ; exigences de François | rencontre du 15 |
