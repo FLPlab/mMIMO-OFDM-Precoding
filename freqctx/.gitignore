@@ -3,3 +3,13 @@ docs/notes/
 results/presentation/*/NOTES_FRANCOIS.txt
 # Caches Python
 __pycache__/
+# Résidus LaTeX et journaux d'exécution
+*.aux
+*.fls
+*.fdb_latexmk
+*.out
+*.synctex.gz
+docs/theory/*.log
+results/presentation/*/note/*.log
+results/presentation/*/figs.log
+*.pyc
